@@ -46,7 +46,8 @@ import shapely
 import config as C
 
 PAD = 18              # grid window margin around a plot or park
-RAW = Path(__file__).resolve().parent.parent / "data" / "raw" / "future"
+from config import RAW as C_RAW  # noqa: E402
+RAW = C_RAW / "future"
 AIR = 0
 PALETTE_NOTE = "no new block states: everything below is in out/palette.json"
 

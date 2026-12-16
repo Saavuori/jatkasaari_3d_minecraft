@@ -28,6 +28,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import config as C                      # noqa: E402
 from blocks import Palette, block_rgb   # noqa: E402
 

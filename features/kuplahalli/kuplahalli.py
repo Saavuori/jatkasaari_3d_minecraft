@@ -1,6 +1,6 @@
 """Hand-researched landmarks that the generic building step can't express.
 
-Called from build.py after buildings and trees:  build_landmarks(ctx) -> list of report dicts.
+Feature "kuplahalli" (features/kuplahalli/feature.toml): build_kuplahalli(ctx) -> report dict.
 
 Kuplahalli (Jätkäsaaren kuplahalli, PPJ, Hyväntoivonkatu 1, built 2020)
 - Air-supported dome over a full-size artificial-turf football pitch 100 x 64 m (Lipas 605847 via the
@@ -134,15 +134,3 @@ def build_kuplahalli(ctx, spec=KUPLAHALLI):
             G[x, z, floor] = margin
     return dict(name=spec["name"], footprint_m2=round(foot_poly.area), floor_y=floor,
                 ridge_y=int(hs.max()), notes=["dome from register footprint + 2026 photo shadow fit"])
-
-
-def build_landmarks(ctx):
-    from bunkkeri import build_bunkkeri
-    from ship_victoria import build_victoria
-    from landmark_naurunkatu1 import build_naurunkatu1
-    from landmark_skywheel import build_skywheel
-    from landmark_hitas_aruba import build_aruba
-    from landmark_hitas_atolli import build_atolli
-    from landmark_hitas_ahdinlaituri import build_ahdinlaituri
-    return [build_kuplahalli(ctx), build_bunkkeri(ctx), build_victoria(ctx), build_naurunkatu1(ctx),
-            build_skywheel(ctx), build_aruba(ctx), build_atolli(ctx), build_ahdinlaituri(ctx)]

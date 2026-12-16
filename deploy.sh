@@ -1,9 +1,12 @@
 #!/bin/sh
 # Deploy the generated regions to the NAS server as world "jatkasaari" (Jätkäsaari + city centre, creative).
-# Since 2026-12-16 evening this folder builds jatkasaari; ../helsinki-mc (the pilot) no longer deploys it.
-# Run from the PC (Git Bash) in C:\projects\Minecraft\helsinki-mc-expand:   sh deploy.sh
-# Re-running replaces the world's region files with the latest build. It refuses to replace the world
-# if a player is in it or CoreProtect logged player block changes there (FORCE=1 overrides the latter).
+# Run from the PC (Git Bash) in the repo folder (C:\projects\Minecraft\jatkasaari_3d_minecraft):
+#   sh deploy.sh --changed      copy only the region files that differ from the last deploy (usual)
+#   sh deploy.sh --dry-run      list what --changed would copy, change nothing
+#   sh deploy.sh                replace every region file (after a box change, or to start clean)
+#   sh deploy.sh after-chunky   when 'chunky progress' says done (re-renders what was replaced on BlueMap)
+# It refuses if a player is in the world or CoreProtect logged player block changes in the regions it
+# would replace since the last deploy (FORCE=1 overrides the latter). Never point NAME at "helsinki".
 # Never point NAME at "helsinki".
 set -eu
 NAME=jatkasaari
@@ -15,6 +18,9 @@ SPAWN="829,72,979"           # Hyväntoivonpuisto (the pilot's spawn), x,y,z
 X0=0; X1=4600; Z0=-1500; Z1=2300
 CX=$(( (X0 + X1) / 2 )); CZ=$(( (Z0 + Z1) / 2 )); RX=$(( (X1 - X0) / 2 )); RZ=$(( (Z1 - Z0) / 2 ))
 PY=.venv/Scripts/python
+MODE=full
+case "${1:-}" in --changed) MODE=changed;; --dry-run) MODE=dry;; esac
+plan() { (cd scripts && ../$PY deploy_plan.py "$@"); }
 
 case "$NAME" in helsinki) echo "refusing to overwrite $NAME"; exit 1;; esac
 
@@ -25,8 +31,29 @@ if [ "${1:-}" = after-chunky ]; then
   ssh nas "docker exec -u 1000 mc-java sed -i 's/^force-load-existing-chunks: true/force-load-existing-chunks: false/' /data/plugins/Chunky/config.yml" 2>/dev/null
   rc "chunky reload"
   echo "Chunky force-load-existing-chunks is back to false"
-  rc "bluemap force-update $NAME"          # re-render the whole map from the replaced regions
+  if [ -s "out/last_changed_$NAME" ]; then
+    for r in $(cat "out/last_changed_$NAME"); do       # re-render only the replaced regions
+      rx=$(echo "$r" | cut -d. -f2); rz=$(echo "$r" | cut -d. -f3)
+      rc "bluemap force-update $NAME $((rx * 512 + 256)) $((rz * 512 + 256)) 363"
+    done
+  else
+    rc "bluemap force-update $NAME"        # re-render the whole map from the replaced regions
+  fi
   exit 0
+fi
+
+if [ "$MODE" != full ]; then
+  if ! ssh nas "test -d $DIM" 2>/dev/null; then
+    echo "$NAME does not exist on the server yet: run a full deploy (sh deploy.sh)"; exit 1
+  fi
+  CHANGED=$(plan changed $NAME)
+  if [ -z "$CHANGED" ]; then echo "no region file differs from the last deploy; nothing to do"; exit 0; fi
+  echo "regions to replace ($(echo $CHANGED | wc -w)): $CHANGED"
+  [ "$MODE" = dry ] && exit 0
+  CORNERS=$(plan box $(echo $CHANGED | tr ' ' ','))
+else
+  CHANGED=$(cd out/region && ls r.*.mca)
+  CORNERS="$X0 $Z0 $((X1 - 1)) $((Z1 - 1))"
 fi
 
 echo "== safety checks"
@@ -37,7 +64,8 @@ if ssh nas "test -d $DIM" 2>/dev/null; then
     echo "players are in $NAME (or mv who failed), not replacing it"; exit 1
   fi
   since=$(cat "out/last_deploy_$NAME" 2>/dev/null || echo 0)   # changes before the last deploy were replaced
-  if ! (cd scripts && ../$PY coreprotect_check.py $NAME --since "$since"); then
+  only=""; [ "$MODE" = full ] || only="--regions $(echo $CHANGED | tr ' ' ',')"
+  if ! (cd scripts && ../$PY coreprotect_check.py $NAME --since "$since" $only); then
     [ "${FORCE:-0}" = 1 ] || { echo "CoreProtect shows player builds in $NAME; FORCE=1 to replace anyway"; exit 1; }
   fi
 fi
@@ -54,14 +82,20 @@ echo "== unloading $NAME"
 rc "mv unload $NAME" || true
 sleep 5
 
-echo "== copying regions"
-ssh nas "mkdir -p $DIM/region && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
+echo "== copying regions ($MODE)"
+if [ "$MODE" = full ]; then
+  ssh nas "mkdir -p $DIM/region && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
+else      # entities and POIs only of the replaced regions (the rest keep theirs)
+  ssh nas "cd $DIM && for r in $CHANGED; do rm -f entities/\$r poi/\$r; done" 2>/dev/null
+fi
 n=0
-for f in out/region/*.mca; do
-  ssh nas "cat > $DIM/region/$(basename "$f")" < "$f" 2>/dev/null
+for r in $CHANGED; do
+  ssh nas "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "out/region/$r" 2>/dev/null
   n=$((n + 1))
 done
 echo "   $n region files"
+if [ "$MODE" = full ]; then plan record-all $NAME; rm -f "out/last_changed_$NAME"
+else plan record $NAME $CHANGED; echo $CHANGED > "out/last_changed_$NAME"; fi
 date +%s > "out/last_deploy_$NAME"     # CoreProtect changes before this moment are replaced by this deploy
 ssh nas "docker exec -u 0 mc-java chown -R 1000:1000 /data/world/dimensions/minecraft/$NAME" 2>/dev/null
 
@@ -133,7 +167,7 @@ echo "== pre-loading with Chunky (upgrades the 1.21 chunks to the server version
 ssh nas "docker exec -u 1000 mc-java sed -i 's/^force-load-existing-chunks: false/force-load-existing-chunks: true/' /data/plugins/Chunky/config.yml" 2>/dev/null
 rc "chunky reload"
 rc "chunky world $NAME"
-rc "chunky corners $X0 $Z0 $((X1 - 1)) $((Z1 - 1))"
+rc "chunky corners $CORNERS"            # full: the whole box; --changed: around the replaced regions
 rc "chunky start"
 rc "chunky confirm" || true
 echo "   Chunky runs in the background. When 'chunky progress' says done, run:  sh deploy.sh after-chunky"

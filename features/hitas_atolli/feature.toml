@@ -1,0 +1,8 @@
+id = "hitas_atolli"
+title = "As Oy Helsingin Atolli, Kiribatinkatu 2 (Hitas)"
+phase = "landmark"
+order = 70
+entry = "landmark_hitas_atolli:build_atolli"
+status = "live"
+depends = ["scripts/landmark_hitas_common.py"]
+sources = ["data/raw/hitas/atolli/research.md"]

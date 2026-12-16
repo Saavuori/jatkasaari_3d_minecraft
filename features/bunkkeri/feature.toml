@@ -1,0 +1,7 @@
+id = "bunkkeri"
+title = "Jätkäsaari swimming and sports centre on the Bunkkeri site (PES-Arkkitehdit, 2026-29)"
+phase = "landmark"
+order = 20
+entry = "bunkkeri:build_bunkkeri"
+status = "live"
+sources = ["data/raw/bunkkeri/bunkkeri_research.md"]

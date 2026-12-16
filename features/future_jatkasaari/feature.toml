@@ -1,0 +1,7 @@
+id = "future_jatkasaari"
+title = "Jätkäsaari as planned: unbuilt plots, parks and canal from the zoning plans"
+phase = "pre_trees"
+order = 20
+entry = "feature:build"
+status = "draft"          # reviewed once the Hitas-gap fix is in (2026-12-16)
+sources = ["data/raw/future/research.md"]

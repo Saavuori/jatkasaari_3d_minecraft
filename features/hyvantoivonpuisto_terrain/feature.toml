@@ -1,0 +1,7 @@
+id = "hyvantoivonpuisto_terrain"
+title = "Hyväntoivonpuisto south part: ground levels from plan VIO 5806/1"
+phase = "dem"
+order = 10
+entry = "park_terrain:apply_plan_terrain"
+status = "live"
+sources = ["data/raw/park/vio5806_heights.json (spot heights read off plan VIO 5806/1)"]

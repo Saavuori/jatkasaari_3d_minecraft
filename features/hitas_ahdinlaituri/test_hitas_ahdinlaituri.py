@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import config as C                          # noqa: E402
 import landmark_hitas_ahdinlaituri as L     # noqa: E402
 import test_hitas_common as T               # noqa: E402

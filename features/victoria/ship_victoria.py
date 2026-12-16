@@ -186,7 +186,7 @@ def build_victoria(ctx):
 
     def wall_block(y, m_out):
         """block ids for exterior wall cells at an interior row y."""
-        out = np.full(s.shape, b["white"], np.uint8)
+        out = np.full(s.shape, b["white"], np.uint16)
         side = at > 8.0
         if y <= 62:
             out[:] = b["red"]
@@ -248,7 +248,7 @@ def build_victoria(ctx):
     def cabins(y, ya):
         """cabin deck: two corridors (3 <= |t| < 5.5) between solid cabin blocks with door panels every 3 m;
         the corridors meet in a lobby at each stairwell."""
-        out = np.full(s.shape, b["white"], np.uint8)
+        out = np.full(s.shape, b["white"], np.uint16)
         corridor = (at >= 3.0) & (at < 5.5)
         out[corridor | near_stairs] = 0
         doors = (((at >= 5.5) & (at < 6.9)) | ((at >= 1.6) & (at < 3.0))) & (smod >= 1.0) & (smod < 2.0)
@@ -257,7 +257,7 @@ def build_victoria(ctx):
 
     def furnish(deck, y, inner):
         ya, yb = DECK_ROWS[deck]
-        out = np.zeros(s.shape, np.uint8)
+        out = np.zeros(s.shape, np.uint16)
         k = y - ya
         if deck == "3":                           # car deck: parked cars in 3 m lanes
             lane = np.round(t / 3.0)
@@ -266,7 +266,7 @@ def build_victoria(ctx):
             ds = (s - 6) - slot * 5.5
             rnd = (np.abs(np.sin(lane * 12.9898 + slot * 78.233)) * 43758.5453) % 1.0
             car = (np.abs(dt) < 0.9) & (ds < 4.3) & (rnd < 0.45) & (s > 8) & (dbow > 30) & (at < 12)
-            colors = np.array([b["red"], b["blue"], b["white"], b["black"], b["gray"], b["lblue"]], np.uint8)
+            colors = np.array([b["red"], b["blue"], b["white"], b["black"], b["gray"], b["lblue"]], np.uint16)
             cc = colors[(rnd * 1000).astype(int) % len(colors)]
             if k == 0:
                 out[car] = cc[car]
@@ -288,7 +288,7 @@ def build_victoria(ctx):
             conf = (s >= 150) & (np.mod(s, 8.0) < 1.4) & (at > 3)
             out[conf] = b["white"]
             aftc = cabins(y, ya)
-            out = np.where(s < 55, aftc, out).astype(np.uint8)
+            out = np.where(s < 55, aftc, out).astype(np.uint16)
         elif deck == "7":
             dining = (s >= 120) & (s < 175)
             out[dining & (k == 0) & (X % 4 == 0) & (Z % 4 == 0)] = b["table"]
@@ -325,7 +325,7 @@ def build_victoria(ctx):
         return out
 
     def floor_block(y, exposed, deck_above):
-        out = np.full(s.shape, b["white"], np.uint8)
+        out = np.full(s.shape, b["white"], np.uint16)
         if deck_above == "3":
             out[:] = b["gray"]
             lane = np.abs(t - (np.floor(t / 3.0) * 3.0 + 1.5)) < 0.5
@@ -346,7 +346,7 @@ def build_victoria(ctx):
         if deck_above == "8":
             out[(s >= 3) & (s < 20)] = b["dark"]
         # open decks
-        ex = np.full(s.shape, b["white"], np.uint8)
+        ex = np.full(s.shape, b["white"], np.uint16)
         if y == 74:
             ex[:] = b["lgray"]                      # foredeck (mooring deck)
         elif y == 77:
@@ -361,7 +361,7 @@ def build_victoria(ctx):
             hh = (np.abs(a) < 3.2) & ((np.abs(t - 2.2) < 0.6) | (np.abs(t + 2.2) < 0.6))
             hh |= (np.abs(a) < 0.6) & (at < 2.2)
             ex[hh & (r <= HELI[1])] = b["white"]
-        return np.where(exposed, ex, out).astype(np.uint8)
+        return np.where(exposed, ex, out).astype(np.uint16)
 
     # ---------------------------------------------------------------- write the hull and superstructure
     sub = G[x0:x1, z0:z1]
@@ -376,19 +376,19 @@ def build_victoria(ctx):
         m_out = outer_of(m)
         col_y = sub[:, :, y]
         if y < 65:                                 # solid bottom
-            fill = np.where(m_out, wall_block(y, m_out), b["fill"]).astype(np.uint8)
+            fill = np.where(m_out, wall_block(y, m_out), b["fill"]).astype(np.uint16)
             col_y[m] = fill[m]
         elif y in FLOORS:
             exposed = m & ~S[y + 1]
             fb = floor_block(y, exposed, FLOORS[y])
-            fb = np.where(m_out & ~exposed, b["white"], fb).astype(np.uint8)
+            fb = np.where(m_out & ~exposed, b["white"], fb).astype(np.uint16)
             col_y[m] = fb[m]
         else:
             deck = next(k for k, (a, c) in DECK_ROWS.items() if a <= y <= c)
             wb = wall_block(y, m_out)
             inner = m & ~m_out
             fur = furnish(deck, y, inner)
-            blk = np.where(m_out, wb, fur).astype(np.uint8)
+            blk = np.where(m_out, wb, fur).astype(np.uint16)
             col_y[m] = blk[m]
         sub[:, :, y] = col_y
     # clear anything above the ship's envelope inside its outline (water / old blocks)
@@ -459,7 +459,7 @@ def build_victoria(ctx):
         mid, hl = (fr + af) / 2, (fr - af) / 2
         m = (np.abs(s - mid) <= hl) & (at <= hw * np.sqrt(np.clip(1 - (np.abs(s - mid) / hl) ** 4, 0, 1)))
         mo = outer_of(m)
-        blk = np.full(s.shape, b["white"], np.uint8)
+        blk = np.full(s.shape, b["white"], np.uint16)
         a = s - F["v_s"]
         h = y - F["base"]
         hv = 0.75 * np.abs(a) - 0.5 + np.where(a > 0, 0.0, 0.6)

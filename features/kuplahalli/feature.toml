@@ -1,0 +1,7 @@
+id = "kuplahalli"
+title = "Kuplahalli air-supported football hall"
+phase = "landmark"
+order = 10
+entry = "kuplahalli:build_kuplahalli"
+status = "live"
+

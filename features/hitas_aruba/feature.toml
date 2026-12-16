@@ -1,0 +1,8 @@
+id = "hitas_aruba"
+title = "As Oy Helsingin Aruba, Barbadoksenkatu 4 / Kanariankatu 10 (Hitas)"
+phase = "landmark"
+order = 60
+entry = "landmark_hitas_aruba:build_aruba"
+status = "live"
+depends = ["scripts/landmark_hitas_common.py"]
+sources = ["data/raw/hitas/aruba/research.md"]

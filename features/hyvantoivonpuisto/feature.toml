@@ -1,0 +1,8 @@
+id = "hyvantoivonpuisto"
+title = "Hyväntoivonpuisto park from the city's park register (YLRE) and tree register"
+phase = "pre_trees"
+order = 10
+entry = "feature:build"
+depends = ["scripts/park.py"]
+status = "live"
+sources = ["https://kartta.hel.fi/ws/geoserver/avoindata/wfs (YLRE_Viherosat_alue/piste/viiva, YLRE_Viheralue_alue, Puurekisteri_piste)"]

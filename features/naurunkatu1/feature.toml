@@ -1,0 +1,7 @@
+id = "naurunkatu1"
+title = "As Oy Helsingin Merenranta, Naurunkatu 1 (Hitas)"
+phase = "landmark"
+order = 40
+entry = "landmark_naurunkatu1:build_naurunkatu1"
+status = "live"
+sources = ["data/work/naurunkatu1.md"]

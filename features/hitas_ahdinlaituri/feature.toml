@@ -1,0 +1,8 @@
+id = "hitas_ahdinlaituri"
+title = "As Oy Helsingin Ahdinlaituri, Länsisatamankatu 41 (Hitas)"
+phase = "landmark"
+order = 80
+entry = "landmark_hitas_ahdinlaituri:build_ahdinlaituri"
+status = "live"
+depends = ["scripts/landmark_hitas_common.py"]
+sources = ["data/raw/hitas/ahdinlaituri/research.md"]

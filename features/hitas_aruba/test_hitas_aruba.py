@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import config as C                          # noqa: E402
 import landmark_hitas_aruba as L            # noqa: E402
 import test_hitas_common as T               # noqa: E402

@@ -77,8 +77,11 @@ class Matcher:
         return idx.reshape(rgb.shape[:-1])
 
 
+BLOCK_DTYPE = np.uint16   # palette ids in the tile grids (2 bytes: up to 65535 block states)
+
+
 class Palette:
-    """Global block-state palette (index 0 = air), stored in uint8 grids."""
+    """Global block-state palette (index 0 = air), stored in BLOCK_DTYPE grids."""
 
     def __init__(self):
         self.states = ["minecraft:air"]
@@ -90,7 +93,7 @@ class Palette:
         i = self.index.get(state)
         if i is None:
             i = len(self.states)
-            if i > 255:
+            if i > np.iinfo(BLOCK_DTYPE).max:
                 raise ValueError("palette overflow")
             self.states.append(state)
             self.index[state] = i

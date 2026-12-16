@@ -186,7 +186,7 @@ def build_bridges(ctx):
         if hw in WIDTHS and t.get("tunnel") != "yes":
             under_geoms.setdefault(surface_block(t), []).append(
                 LineString(osm_line(el)).buffer(WIDTHS[hw] / 2, cap_style=2))
-    under_block = np.zeros((W, D), np.uint8)
+    under_block = np.zeros((W, D), np.uint16)
     for blk, geoms in under_geoms.items():
         under_block[rasterize(geoms)] = P(blk)
 
@@ -295,7 +295,7 @@ def build_bridges(ctx):
         # --- per-cell deck
         tram_ways = [l.buffer(2.2) for l, t in b.ways if t.get("railway") == "tram"]
         tram_cell = rasterize(tram_ways)[xs, zs] if tram_ways else np.zeros(len(xs), bool)
-        surf_id = np.full(len(xs), P("polished_andesite"), np.uint8)
+        surf_id = np.full(len(xs), P("polished_andesite"), np.uint16)
         slab_name = np.full(len(xs), "polished_andesite_slab", object)
         order = sorted(b.ways, key=lambda w: (w[1].get("highway") in CAR) or w[1].get("railway") == "tram")
         for line, t in order:
@@ -453,7 +453,7 @@ def build_bridges(ctx):
                     base = SEABED if sea[x, z] else max(1, int(ytop[x, z]) - 4)
                     ys = np.arange(base, min(top, H - 1) + 1)
                     rgb, ok = mesh_lookup(mesh, np.full(len(ys), x), np.full(len(ys), z), ys)
-                    col_ids = np.where(ok, np.array([P(n) for n in wall_m.names], np.uint8)[
+                    col_ids = np.where(ok, np.array([P(n) for n in wall_m.names], np.uint16)[
                         wall_m.match(rgb)], P("white_concrete"))
                     G[x, z, base:base + len(ys)] = col_ids
                     deck_mask[x, z] = True

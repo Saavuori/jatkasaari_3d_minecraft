@@ -1,11 +1,13 @@
-"""Build the Helsinki city world tile by tile: terrain, sea, streets, bridges, buildings, trees, lamps.
+"""Build the Helsinki city world tile by tile: terrain, sea, streets, bridges, buildings, trees, lamps,
+then the hand-made features in features/ (see features.py and docs/PIPELINE.md).
 
-    python scripts/build.py                 # all tiles -> out/region, previews in data/work
-    python scripts/build.py --no-write      # previews only
-    python scripts/build.py --tile 2,1      # only tile column 2, row 1 (see config.tiles())
+    python scripts/build.py --changed       # only tiles whose code, data or features changed (usual)
+    python scripts/build.py                 # every tile -> out/region, previews in data/work
+    python scripts/build.py --feature ID    # only the tiles that feature touches (drafts allowed)
+    python scripts/build.py --help          # all options
 
 Each tile grid G[x, z, y] covers the tile core (2 x 2 regions) plus config.MARGIN blocks on every
-side, world y 0..255, uint8 palette ids. Only the core regions are written. Anything that depends on
+side, world y 0..255, uint16 palette ids. Only the core regions are written. Anything that depends on
 position uses world coordinates or stable ids (building id, OSM id), so both sides of a tile edge
 come out the same.
 """
@@ -29,7 +31,7 @@ from shapely.ops import transform as shp_transform
 
 import config as C
 import mca
-from blocks import COLORS, GROUND, ROOF, WALL, Matcher, Palette
+from blocks import BLOCK_DTYPE, COLORS, GROUND, ROOF, WALL, Matcher, Palette
 
 W = D = 0             # grid size of the current tile (set in build_tile)
 H = 256               # world y 0..255
@@ -52,21 +54,32 @@ def to_mc_geom(g):
 
 
 def rasterize(geoms, w=None, d=None):
-    """Boolean mask [x, z] of (multi)polygons, pixel (x, z) covers [x, x+1) x [z, z+1)."""
+    """Boolean mask [x, z] of (multi)polygons, pixel (x, z) covers [x, x+1) x [z, z+1).
+    Draws only inside the geometries' bounding box (same pixels as drawing on the whole grid)."""
     w, d = w or W, d or D
-    img = Image.new("1", (w, d), 0)
-    dr = ImageDraw.Draw(img)
+    out = np.zeros((w, d), bool)
+    polys = []
     for g in geoms:
         if g.is_empty:
             continue
-        polys = g.geoms if g.geom_type in ("MultiPolygon", "GeometryCollection") else [g]
-        for p in polys:
-            if p.is_empty or p.geom_type != "Polygon":
-                continue
-            dr.polygon([(x - 0.5, z - 0.5) for x, z in p.exterior.coords], fill=1)
-            for hole in p.interiors:
-                dr.polygon([(x - 0.5, z - 0.5) for x, z in hole.coords], fill=0)
-    return np.array(img, dtype=bool).T.copy()
+        for p in (g.geoms if g.geom_type in ("MultiPolygon", "GeometryCollection") else [g]):
+            if not p.is_empty and p.geom_type == "Polygon":
+                polys.append(p)
+    if not polys:
+        return out
+    b = np.array([p.bounds for p in polys])
+    x0, z0 = max(int(math.floor(b[:, 0].min())) - 2, 0), max(int(math.floor(b[:, 1].min())) - 2, 0)
+    x1, z1 = min(int(math.ceil(b[:, 2].max())) + 2, w), min(int(math.ceil(b[:, 3].max())) + 2, d)
+    if x1 <= x0 or z1 <= z0:
+        return out
+    img = Image.new("1", (x1 - x0, z1 - z0), 0)
+    dr = ImageDraw.Draw(img)
+    for p in polys:
+        dr.polygon([(x - 0.5 - x0, z - 0.5 - z0) for x, z in p.exterior.coords], fill=1)
+        for hole in p.interiors:
+            dr.polygon([(x - 0.5 - x0, z - 0.5 - z0) for x, z in hole.coords], fill=0)
+    out[x0:x1, z0:z1] = np.array(img, dtype=bool).T
+    return out
 
 
 _OSM = None
@@ -265,7 +278,7 @@ def build_terrain(G, dem, ortho, sea, osm):
     corr = np.clip(rgb * np.where(lum < 110, gain, 1), 0, 255)
     gm = Matcher([g for g in GROUND if g not in ("grass_block", "moss_block", "red_terracotta",
                                                   "green_terracotta", "calcite")])
-    surf = np.array([P(n) for n in gm.names], np.uint8)[gm.match(corr)]
+    surf = np.array([P(n) for n in gm.names], BLOCK_DTYPE)[gm.match(corr)]
     veg = (rgb[..., 1] - rgb[..., 0] > 4) & (rgb[..., 1] - rgb[..., 2] > 4)
     surf[veg] = P("grass_block")
 
@@ -341,7 +354,7 @@ def build_terrain(G, dem, ortho, sea, osm):
     coast = land & ndimage.binary_dilation(sea, iterations=1)
     yy = np.arange(H, dtype=np.int32)[None, None, :]
     xg, zg = np.meshgrid(np.arange(W) + C.GX0, np.arange(D) + C.GZ0, indexing="ij")
-    seabed_blk = np.where((xg + zg) % 3, sand, gravel).astype(np.uint8)
+    seabed_blk = np.where((xg + zg) % 3, sand, gravel).astype(BLOCK_DTYPE)
     step = 128
     for xs in range(0, W, step):
         sl = slice(xs, xs + step)
@@ -350,7 +363,7 @@ def build_terrain(G, dem, ortho, sea, osm):
         c = coast[sl][..., None]
         lnd = ~s
         n = s.shape[0]
-        g = np.zeros((n, D, H), np.uint8)
+        g = np.zeros((n, D, H), BLOCK_DTYPE)
         g[np.broadcast_to(lnd & (yy < yt), g.shape)] = stone
         g[np.broadcast_to(lnd & ~c & (yy >= yt - 3) & (yy < yt), g.shape)] = dirt
         g[np.broadcast_to(lnd & c & (yy >= SEABED) & (yy < yt), g.shape)] = quay
@@ -464,8 +477,8 @@ def build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads_mask):
 
     roof_m = Matcher(ROOF)
     wall_m = Matcher(WALL)
-    roof_ids = np.array([P(n) for n in roof_m.names], np.uint8)
-    wall_ids = np.array([P(n) for n in wall_m.names], np.uint8)
+    roof_ids = np.array([P(n) for n in roof_m.names], BLOCK_DTYPE)
+    wall_ids = np.array([P(n) for n in wall_m.names], BLOCK_DTYPE)
     glass = P("glass")
     light = P("light[level=13,waterlogged=false]")
     dist_road = ndimage.distance_transform_edt(~roads_mask)
@@ -599,10 +612,10 @@ def build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads_mask):
                             ok |= ok2
                     wb = np.where(ok, wall_ids[wall_m.match(rgbv)], base_wall)
                 else:
-                    wb = np.full(len(ys), base_wall, np.uint8)
+                    wb = np.full(len(ys), base_wall, BLOCK_DTYPE)
                 if not exp.any():
                     # inner step of a pitched/stepped roof: roof material, not facade
-                    wb = np.full(len(ys), roof_blocks[k], np.uint8)
+                    wb = np.full(len(ys), roof_blocks[k], BLOCK_DTYPE)
                 col[ys] = wb
                 if windows and (exp[0] or exp[1]) != (exp[2] or exp[3]):
                     along = wz if (exp[0] or exp[1]) else wx
@@ -870,82 +883,144 @@ def _write(args):
     G = np.load(grid_path, mmap_mode="r")
     lx, lz = rx * 512 - gx0, rz * 512 - gz0
     sub = np.ascontiguousarray(G[lx:lx + 512, lz:lz + 512])
-    mca.write_region(out / f"r.{rx}.{rz}.mca", rx, rz, sub, 0, states)
-    return rx, rz
+    path = out / f"r.{rx}.{rz}.mca"
+    mca.write_region(path, rx, rz, sub, 0, states)
+    import tilecache
+    return rx, rz, tilecache.file_sha(path)
 
 
 _PARK_GRID = {"cells": 0}
-all_landmarks = {}
 
 
-def build_tile(core, write, top_img, all_reports, all_views):
+def _keep_report(store, key, r):
+    """Several tiles run each feature; keep the report of the tile that really built it."""
+    old = store.get(key)
+    if old is None or {"register footprint not found", "outside this tile grid"} & set(old.get("notes", [])):
+        store[key] = r
+
+
+def run_features(feats, phase, ctx, reports, tracker=None):
+    """tracker(feature, before_grid, ctx): called after each feature with a copy of the grid from just
+    before it ran (check.py uses it to see exactly which blocks a feature wrote)."""
+    for f in feats:
+        if f.phase != phase:
+            continue
+        t0 = time.time()
+        before = ctx["G"].copy() if tracker else None
+        r = f.load()(ctx)
+        if tracker:
+            tracker(f, before, ctx)
+            del before
+        r = dict(r) if isinstance(r, dict) else {"result": r}
+        r.setdefault("name", f.title)
+        r["feature"] = f.id
+        r["seconds"] = round(time.time() - t0, 1)
+        _keep_report(reports, f.id, r)
+
+
+def build_tile(core, write, feats, use_cache=True, tracker=None):
+    """Build one tile core (+ margin) and write its core regions. Returns the tile's summary dict."""
     global W, D
     import bridges
+    import features as FT
+    import tilecache as TC
     from blocks import block_rgb
     cx0, cz0, cx1, cz1 = core
     W, D = cx1 - cx0 + 2 * C.MARGIN, cz1 - cz0 + 2 * C.MARGIN
     C.set_grid(cx0 - C.MARGIN, cz0 - C.MARGIN)
     t0 = time.time()
     print(f"== tile core x {cx0}..{cx1} z {cz0}..{cz1}  grid {W}x{D} at {C.GX0},{C.GZ0}", flush=True)
+    feats = [f for f in feats if f.touches(C.GX0, C.GZ0, W, D)]
     osm = osm_elements()
     dem, ortho, sea, mesh = load_inputs(osm)
-    import park_terrain
-    park_terrain.apply_plan_terrain(dem, rasterize)      # Hyväntoivonpuisto south part: plan levels
-    G = np.zeros((W, D, H), np.uint8)
-    ytop, roads = build_terrain(G, dem, ortho, sea, osm)
-    bmask = rasterize([to_mc_geom(g) for g, _ in load_global()["buildings"]
-                       if g.intersects(shp_box(C.E0, C.N0 - D, C.E0 + W, C.N0))])
-    _GLOBAL_CANOPY["h"] = canopy_height(mesh, dem, bmask)
+    for f in feats:
+        if f.phase == "dem":
+            f.load()(dem, rasterize)
+    bkey = TC.base_key(core, [f for f in feats if f.phase == "dem"])
+    base = TC.load_base(core, bkey) if use_cache else None
+    lx0, lz0 = C.MARGIN, C.MARGIN
+    if base is None:
+        G = np.zeros((W, D, H), BLOCK_DTYPE)
+        ytop, roads = build_terrain(G, dem, ortho, sea, osm)
+        bmask = rasterize([to_mc_geom(g) for g, _ in load_global()["buildings"]
+                           if g.intersects(shp_box(C.E0, C.N0 - D, C.E0 + W, C.N0))])
+        canopy = canopy_height(mesh, dem, bmask)
+        ctx = dict(G=G, P=P, ytop=ytop, dem=dem, sea=sea, mesh=mesh, osm=osm, rasterize=rasterize,
+                   osm_line=osm_line, mesh_lookup=mesh_lookup, building_mask=bmask,
+                   SEABED=SEABED, SEA_TOP=SEA_TOP, ortho=ortho)
+        bridge_reports = []
+        for r, v in zip(bridges.build_bridges(ctx), ctx["bridge_views"]):
+            # keep each bridge once: in the tile whose core holds its centre
+            cx, cz = r["centre"]
+            if lx0 <= cx < lx0 + (cx1 - cx0) and lz0 <= cz < lz0 + (cz1 - cz0):
+                r["centre"] = [int(cx + C.GX0), int(cz + C.GZ0)]
+                view = bridges.render_views(G, P.states, [v], None, block_rgb)
+                bridge_reports.append((r, None if view is None else np.asarray(view)))
+        deck = ctx["deck"]
+        build_rails(G, ytop, osm, sea, deck)
+        label = build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads)
+        if use_cache:
+            TC.save_base(core, bkey, G, P.states, ytop=ytop, roads=roads, label=label, bmask=bmask,
+                         canopy=canopy, deck=deck, bridges=bridge_reports)
+    else:
+        G = TC.remap(base["G"], base["states"], P)
+        ytop, roads, label, bmask = base["ytop"], base["roads"], base["label"], base["bmask"]
+        canopy, deck, bridge_reports = base["canopy"], base["deck"], base["bridges"]
+    _GLOBAL_CANOPY["h"] = canopy
     ctx = dict(G=G, P=P, ytop=ytop, dem=dem, sea=sea, mesh=mesh, osm=osm, rasterize=rasterize,
                osm_line=osm_line, mesh_lookup=mesh_lookup, building_mask=bmask,
-               SEABED=SEABED, SEA_TOP=SEA_TOP, ortho=ortho)
-    report = bridges.build_bridges(ctx)
-    lx0, lz0 = C.MARGIN, C.MARGIN
-    for r, v in zip(report, ctx["bridge_views"]):
-        # keep each bridge once: in the tile whose core holds its centre
-        cx, cz = r["centre"]
-        if lx0 <= cx < lx0 + (cx1 - cx0) and lz0 <= cz < lz0 + (cz1 - cz0):
-            r["centre"] = [int(cx + C.GX0), int(cz + C.GZ0)]
-            all_reports.append(r)
-            all_views.append(bridges.render_views(G, P.states, [v], None, block_rgb))
-    build_rails(G, ytop, osm, sea, ctx["deck"])
-    label = build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads)
-    import park
-    import landmarks
-    ctx.update(label=label, place_tree=place_tree, osm=osm, osm_line=osm_line)
-    park_mask = park.build_park(ctx)
-    build_trees(G, ytop, osm, sea, label, roads, skip=park_mask)
-    core = np.zeros((W, D), bool)
-    core[lx0:lx0 + (cx1 - cx0), lz0:lz0 + (cz1 - cz0)] = True
-    for r in landmarks.build_landmarks(ctx):
-        old = all_landmarks.get(r.get("name", str(r)))
-        if old is None or {"register footprint not found", "outside this tile grid"} & set(old.get("notes", [])):
-            all_landmarks[r.get("name", str(r))] = r
-    if write and (park_mask & core).sum() > _PARK_GRID["cells"]:
+               SEABED=SEABED, SEA_TOP=SEA_TOP, ortho=ortho, deck=deck, label=label, place_tree=place_tree,
+               tree_skip=np.zeros((W, D), bool), footprint=np.zeros((W, D), bool))
+    feature_reports = {}
+    run_features(feats, "pre_trees", ctx, feature_reports, tracker)
+    label[ctx["footprint"] & (label == 0)] = 1 << 30      # feature buildings: a sentinel id, not a register id
+    build_trees(G, ytop, osm, sea, label, roads, skip=ctx["tree_skip"])
+    run_features(feats, "landmark", ctx, feature_reports, tracker)
+    if tracker:
+        tracker(None, None, ctx)          # end of tile: the final grid
+    core_mask = np.zeros((W, D), bool)
+    core_mask[lx0:lx0 + (cx1 - cx0), lz0:lz0 + (cz1 - cz0)] = True
+    park_mask = ctx.get("park_mask")
+    park_cells = int((park_mask & core_mask).sum()) if park_mask is not None else 0
+    if write and park_cells > _PARK_GRID["cells"]:
         # the tile holding most of Hyväntoivonpuisto keeps its grid for animals.py (summon spots)
-        _PARK_GRID["cells"] = int((park_mask & core).sum())
+        _PARK_GRID["cells"] = park_cells
         np.save(C.WORK / "grid_park.npy", G)
         json.dump({"states": P.states, "gx0": C.GX0, "gz0": C.GZ0}, open(C.WORK / "grid_park.json", "w"))
-    img = render_top(G)
-    # paste the core into the box-sized preview
-    ox, oz = _canvas_origin()
-    bx, bz = cx0 - ox, cz0 - oz
-    top_img[bz:bz + (cz1 - cz0), bx:bx + (cx1 - cx0)] = img[lz0:lz0 + (cz1 - cz0), lx0:lx0 + (cx1 - cx0)][
-        :max(0, top_img.shape[0] - bz), :max(0, top_img.shape[1] - bx)]
+    # per-tile previews and reports (composed into the whole-map files by main)
+    tdir = TC.TILES / TC.tile_name(core)
+    tdir.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(render_top(G)[lz0:lz0 + (cz1 - cz0), lx0:lx0 + (cx1 - cx0)]).save(tdir / "top.png")
+    json.dump({"bridges": [r for r, _ in bridge_reports], "features": feature_reports},
+              open(tdir / "reports.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    views = [v for _, v in bridge_reports if v is not None]
+    if views:
+        Wt = max(v.shape[1] for v in views)
+        img = np.full((sum(v.shape[0] + 6 for v in views), Wt, 3), 255, np.uint8)
+        y = 0
+        for v in views:
+            img[y:y + v.shape[0], :v.shape[1]] = v
+            y += v.shape[0] + 6
+        Image.fromarray(img).save(tdir / "bridges_side.png")
+    elif (tdir / "bridges_side.png").exists():
+        (tdir / "bridges_side.png").unlink()
     print(f"  palette {len(P.states)}  {time.time() - t0:.0f}s", flush=True)
+    summary = dict(base=bkey, out=TC.output_key(bkey, feats), features=[f.id for f in feats], regions={})
     if not write:
-        return
+        return summary
     region_dir = C.OUT / "region"
     region_dir.mkdir(parents=True, exist_ok=True)
     grid_path = C.WORK / "grid_tile.npy"
     np.save(grid_path, G)
     json.dump({"states": P.states, "gx0": C.GX0, "gz0": C.GZ0}, open(C.WORK / "grid_tile.json", "w"))
-    del G
+    del G, ctx
     jobs = [(rx, rz, str(grid_path), list(P.states), region_dir, C.GX0, C.GZ0)
             for rx, rz in C.regions() if cx0 <= rx * 512 < cx1 and cz0 <= rz * 512 < cz1]
     with ProcessPoolExecutor(max_workers=4) as ex:
-        for rx, rz in ex.map(_write, jobs):
+        for rx, rz, sha in ex.map(_write, jobs):
+            summary["regions"][f"r.{rx}.{rz}.mca"] = sha
             print("  wrote region", rx, rz, flush=True)
+    return summary
 
 
 def _canvas_origin():
@@ -954,53 +1029,107 @@ def _canvas_origin():
     return min(r[0] for r in rs) * 512, min(r[1] for r in rs) * 512
 
 
-def _box_view(big):
+def _compose_outputs():
+    """Whole-map preview and reports from every tile's last saved files (built now or earlier)."""
+    import tilecache as TC
     ox, oz = _canvas_origin()
-    return big[C.BOX_Z0 - oz:C.BOX_Z1 - oz, C.BOX_X0 - ox:C.BOX_X1 - ox]
+    big = np.zeros((C.BOX_Z1 - oz + 1024, C.BOX_X1 - ox + 1024, 3), np.uint8)
+    bridges_all, feats_all, views = [], {}, []
+    for core in C.tiles():
+        tdir = TC.TILES / TC.tile_name(core)
+        if (tdir / "top.png").exists():
+            img = np.asarray(Image.open(tdir / "top.png"))
+            bx, bz = core[0] - ox, core[1] - oz
+            big[bz:bz + img.shape[0], bx:bx + img.shape[1]] = img
+        if (tdir / "reports.json").exists():
+            rep = json.load(open(tdir / "reports.json", encoding="utf-8"))
+            bridges_all += rep["bridges"]
+            for k, r in rep["features"].items():
+                _keep_report(feats_all, k, r)
+        if (tdir / "bridges_side.png").exists():
+            views.append(Image.open(tdir / "bridges_side.png").convert("RGB"))
+    Image.fromarray(big[C.BOX_Z0 - oz:C.BOX_Z1 - oz, C.BOX_X0 - ox:C.BOX_X1 - ox]).save(C.WORK / "render_top.png")
+    json.dump(bridges_all, open(C.WORK / "bridges_report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(feats_all, open(C.WORK / "features_report.json", "w", encoding="utf-8"), ensure_ascii=False,
+              indent=1, default=str)
+    if views:
+        Wt = max(v.width for v in views)
+        out = Image.new("RGB", (Wt, sum(v.height for v in views)), (255, 255, 255))
+        y = 0
+        for v in views:
+            out.paste(v, (0, y))
+            y += v.height
+        out.save(C.WORK / "bridges_side.png")
+    return bridges_all, feats_all
 
 
-def main():
-    write = "--no-write" not in sys.argv
-    only = None
-    if "--tile" in sys.argv:
-        only = tuple(int(v) for v in sys.argv[sys.argv.index("--tile") + 1].split(","))
+USAGE = """usage: build.py [--changed] [--tile X,Z] [--feature ID[,ID...]] [--drafts] [--no-write] [--no-cache]
+  (no option)     build every tile and write all regions to out/region
+  --changed       only tiles whose inputs, code or features changed since their regions were written
+  --tile X,Z      only this tile (column, row as in config.tiles(); see data/work/cache/manifest.json)
+  --feature IDS   only tiles that these features touch; the named features are built even as drafts
+  --drafts        also build draft features (status = "draft")
+  --no-write      previews and reports only, no region files
+  --no-cache      rebuild the plain map instead of using data/work/cache"""
+
+
+def main(argv=None):
+    import features as FT
+    import tilecache as TC
+    argv = sys.argv[1:] if argv is None else argv
+    if "-h" in argv or "--help" in argv:
+        print(USAGE)
+        return
+
+    def opt(name):
+        return argv[argv.index(name) + 1] if name in argv else None
+    write = "--no-write" not in argv
+    use_cache = "--no-cache" not in argv
+    only_tile = tuple(int(v) for v in opt("--tile").split(",")) if opt("--tile") else None
+    named = opt("--feature").split(",") if opt("--feature") else None
+    feats = FT.discover(include_drafts="--drafts" in argv)
+    if named:
+        extra = [f for f in FT.discover(only=named) if f.id not in {g.id for g in feats}]
+        feats = sorted(feats + extra, key=lambda f: (FT.PHASES.index(f.phase), f.order, f.id))
     C.WORK.mkdir(parents=True, exist_ok=True)
     load_global()
     osm_all()
     rs = C.regions()
     rx0, rz0 = min(r[0] for r in rs), min(r[1] for r in rs)
-    ox, oz = _canvas_origin()
-    big = np.zeros((C.BOX_Z1 - oz + 1024, C.BOX_X1 - ox + 1024, 3), np.uint8)
-    reports, views = [], []
+    man = TC.manifest()
+    todo = []
     for core in C.tiles():
         key = ((core[0] // 512 - rx0) // 2, (core[1] // 512 - rz0) // 2)
-        if only and key != only:
+        if only_tile and key != only_tile:
             continue
-        build_tile(core, write, big, reports, views)
-    if only:
-        Image.fromarray(_box_view(big)).save(C.WORK / f"render_top_tile{only[0]}_{only[1]}.png")
-    else:
-        Image.fromarray(_box_view(big)).save(C.WORK / "render_top.png")
-    json.dump(reports, open(C.WORK / "bridges_report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    for r in reports:
-        print("  bridge", {k: r[k] for k in ("name", "structure", "source", "length", "deck_y",
-                                             "clear_water", "clear_land", "dug", "embank", "piers", "pylons",
-                                             "notes")})
-    json.dump(list(all_landmarks.values()), open(C.WORK / "landmarks_report.json", "w", encoding="utf-8"),
-              ensure_ascii=False, indent=1)
-    for r in all_landmarks.values():
-        print("  landmark", r)
-    views = [v for v in views if v is not None]
-    if views:
-        Wt = max(v.width for v in views)
-        out = Image.new("RGB", (Wt, sum(v.height + 6 for v in views)), (255, 255, 255))
-        y = 0
-        for v in views:
-            out.paste(v, (0, y))
-            y += v.height + 6
-        out.save(C.WORK / "bridges_side.png")
+        gx0, gz0 = core[0] - C.MARGIN, core[1] - C.MARGIN
+        w, d = core[2] - core[0] + 2 * C.MARGIN, core[3] - core[1] + 2 * C.MARGIN
+        if named and not any(f.touches(gx0, gz0, w, d) for f in feats if f.id in named):
+            continue
+        if "--changed" in argv:
+            tf = [f for f in feats if f.touches(gx0, gz0, w, d)]
+            okey = TC.output_key(TC.base_key(core, [f for f in tf if f.phase == "dem"]), tf)
+            old = man["tiles"].get(TC.tile_name(core), {})
+            if old.get("out") == okey and all((C.OUT / "region" / r).exists() for r in old.get("regions", {})):
+                continue
+        todo.append((key, core))
+    print(f"{len(todo)} tile(s) to build: {[k for k, _ in todo]}  features: {[f.id for f in feats]}", flush=True)
+    for key, core in todo:
+        summary = build_tile(core, write, feats, use_cache)
+        summary["tile"] = list(key)
+        if write:
+            man["tiles"][TC.tile_name(core)] = summary
+            man["regions"].update(summary["regions"])
+            TC.save_manifest(man)
+    bridges_all, feats_all = _compose_outputs()
+    for r in bridges_all:
+        print("  bridge", {k: r.get(k) for k in ("name", "structure", "source", "length", "deck_y",
+                                                 "clear_water", "clear_land", "dug", "embank", "piers", "pylons",
+                                                 "notes")})
+    for k, r in feats_all.items():
+        print("  feature", k, {a: b for a, b in r.items() if a not in ("feature",)})
     print("palette size", len(P.states))
-    if write and not only:
+    if write and todo:
         json.dump({"states": P.states}, open(C.OUT / "palette.json", "w"))
 
 

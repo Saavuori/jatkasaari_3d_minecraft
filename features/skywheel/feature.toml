@@ -1,0 +1,7 @@
+id = "skywheel"
+title = "SkyWheel Helsinki and Allas Sea Pool"
+phase = "landmark"
+order = 50
+entry = "landmark_skywheel:build_skywheel"
+status = "live"
+

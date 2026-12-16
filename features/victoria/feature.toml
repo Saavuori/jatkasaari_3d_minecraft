@@ -1,0 +1,7 @@
+id = "victoria"
+title = "Tallink Victoria I at West Terminal 2, berth LJ8"
+phase = "landmark"
+order = 30
+entry = "ship_victoria:build_victoria"
+status = "live"
+sources = ["data/raw/victoria/victoria_research.md"]
