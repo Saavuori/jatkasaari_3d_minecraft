@@ -21,7 +21,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 
 | id | what |
 |---|---|
-| future_jatkasaari | planned Jätkäsaari: Saukonlaituri, Melkinlaituri, Keskuskortteli, parks (zoning plans) |
+| future_jatkasaari | planned Jätkäsaari: Saukonlaituri, Melkinlaituri, Keskuskortteli, parks (zoning plans); the uncertain Tyynenmerenkatu 29 tower (y 180) stays, user decision 2026-12-16 |
 | hyvantoivonpuisto | Hyväntoivonpuisto park: plan terrain, paths, play areas, trees |
 | kuplahalli | Kuplahalli sports dome |
 | bunkkeri | Bunkkeri swimming and sports centre (as it will be) |
