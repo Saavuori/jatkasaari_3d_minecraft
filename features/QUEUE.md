@@ -9,6 +9,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 |---|---|---|---|
 | saukonnokanallas | small-boat basin, dog park, parking, service building, winter swimming (plan VIO6485/1, 28.10.2025) | feature/saukonnokanallas, agent | runs after future_jatkasaari, inside the plan boundary |
 | melkinlaituri_school | Melkinlaituri comprehensive school and daycare (YIT), detailed with yard and interiors | feature/melkinlaituri_school, agent | replaces the generic or zoning-plan copy on its plot |
+| saukonpaadenpuisto | Saukonpaadenpuisto as built 2021 (WSP): granite shores, sea steps, landform lawn, timber decks, planting belts | feature/saukonpaadenpuisto, agent | replaces the generic park |
 
 ## Ideas
 
