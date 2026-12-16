@@ -12,6 +12,7 @@ position uses world coordinates or stable ids (building id, OSM id), so both sid
 come out the same.
 """
 import json
+import os
 import math
 import sys
 import time
@@ -188,7 +189,7 @@ def load_global():
     dem[dem < -100] = 0
     _GLOBAL["dem"] = dem.T.copy()
     _GLOBAL["ortho"] = np.asarray(Image.open(C.WORK / "ortho_1m.png").convert("RGB")).transpose(1, 0, 2).copy()
-    m = np.load(C.WORK / "mesh_vox.npz")
+    m = np.load(os.environ.get("HMC_MESH_VOX") or C.WORK / "mesh_vox.npz")   # HMC_MESH_VOX: pilot mesh voxels
     _GLOBAL["mesh"] = {k: m[k] for k in ("x", "z", "h", "rgb")}
     _GLOBAL["mesh"]["h_off"] = int(m["h_off"])
     _GLOBAL["sea"] = [shape(f["geometry"]) for name in ("merialue", "muut_vesialueet")

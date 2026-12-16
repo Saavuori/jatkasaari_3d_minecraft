@@ -10,12 +10,13 @@ on every side, so objects that cross a tile edge (buildings, bridges, trees) com
 both tiles. Inside a tile the scripts work in *grid* coordinates: set_grid() moves E0/N0 (and so
 to_mc) to the grid's NW corner. Region files are written in world coordinates.
 """
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 WORK = ROOT / "data" / "work"
-OUT = ROOT / "out"
+OUT = Path(os.environ["HMC_OUT"]) if os.environ.get("HMC_OUT") else ROOT / "out"   # HMC_OUT: pilot builds elsewhere
 
 WORLD = "jatkasaari"                    # Multiverse world (dimension) name (was helsinki_city until 2026-12-16)
 WORLD_ALIAS = "Jatkasaari"
