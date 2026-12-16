@@ -1,0 +1,8 @@
+id = "saukonnokanallas"
+title = "Saukonnokanallas small-boat basin and dog park"
+phase = "pre_trees"
+order = 30
+area = [206, 1333, 387, 1543]      # measured by check.py (+2)
+entry = "feature:build"
+status = "draft"
+sources = ["data/raw/future/saukonnokka_park/puistosuunnitelma.pdf (VIO6485/1, Ramboll 28.10.2025, 1:500)"]
