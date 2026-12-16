@@ -1,5 +1,7 @@
 # Helsinki in Minecraft
 
+**[▶ Project page with a live 3D view of the world](https://saavuori.github.io/jatkasaari_3d_minecraft/)**: fly over Jätkäsaari in your browser.
+
 A 1:1 Minecraft Java world of central Helsinki, built automatically from the City of Helsinki's open data.
 Every block is one metre. The world covers 4.6 × 3.8 km, from Jätkäsaari through the city centre to
 Katajanokka, and every one of about 3,500 buildings stands where it stands in reality, at its real height.
