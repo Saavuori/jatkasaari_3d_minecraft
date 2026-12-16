@@ -1,0 +1,18 @@
+829 71 979 minecraft:polished_andesite  # spawn, Hyväntoivonpuisto
+632 86 1545 minecraft:gray_concrete  # Naurunkatu 1 stair A
+740 90 1760 minecraft:white_concrete  # Victoria deck
+1130 90 1050 minecraft:gray_concrete  # Bunkkeri box roof
+2700 94 -600 minecraft:smooth_stone  # Kluuvi/centre roof
+3500 65 -100 minecraft:polished_andesite  # Katajanokka street
+1600 78 -300 minecraft:gray_concrete  # Kamppi
+2000 62 1800 minecraft:water[level=0]  # sea
+4446 64 -1374 minecraft:polished_andesite  # Tervasaari causeway
+3349 105 -149 minecraft:smooth_quartz_slab[type=bottom,waterlogged=false]  # SkyWheel top
+405 84 1416 minecraft:gray_concrete  # Aruba roof
+477 78 1392 minecraft:gray_concrete  # Atolli roof
+860 112 1300 minecraft:cyan_terracotta  # Ahdinlaituri tower
+438 79 1400 minecraft:calcite  # future: Kiribatinkatu 1 (built over the Aruba ramp zone)
+902 95 1573 minecraft:daylight_detector[inverted=false,power=0]  # future: Tyynenmerenkatu 29 arena
+908 122 1387 minecraft:gray_concrete  # future: 20835 offices
+408 82 1344 minecraft:white_terracotta  # future: Kanariankatu 9
+461 79 1426 minecraft:daylight_detector[inverted=false,power=0]  # future: Kiribatinkatu 1

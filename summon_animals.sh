@@ -1,6 +1,6 @@
 #!/bin/sh
 # Summon the park animals (rabbits, sitting dogs, bees) into world "jatkasaari".
-# Run from C:\projects\Minecraft\helsinki-mc-expand (Git Bash):   sh summon_animals.sh
+# Run from the repo folder (Git Bash):   sh summon_animals.sh
 # deploy.sh calls it after every deploy (the deploy deletes all entities). Re-running it by hand first
 # removes the earlier "park_animal" mobs near each spot, so they don't pile up.
 set -eu
