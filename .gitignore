@@ -1,0 +1,10 @@
+# data: raw downloads (GBs, partly third-party images/PDFs) and generated files stay local
+/data/
+/out/
+/.venv/
+__pycache__/
+*.pyc
+*.npy
+*.npz
+*.mca
+*.log

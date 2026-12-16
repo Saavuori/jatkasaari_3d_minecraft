@@ -1,0 +1,115 @@
+"""Minimal Anvil region writer (chunk format of Minecraft 1.21, DataVersion 3953).
+
+Paper upgrades the chunks to the running version when it first loads them.
+Grid layout: grid[x, z, y] (uint8 palette indices) for one 512x512 region, y index 0 = world y Y0.
+Everything below Y0 is filled with stone (bedrock at -64).
+"""
+import io
+import math
+import struct
+import zlib
+
+import nbtlib
+import numpy as np
+from nbtlib import Byte, Compound, Int, List, Long, LongArray, String
+
+DATA_VERSION = 3953
+MIN_SECTION, MAX_SECTION = -4, 19  # y -64 .. 319
+
+
+def parse_state(state):
+    if "[" in state:
+        name, props = state[:-1].split("[", 1)
+        props = dict(p.split("=") for p in props.split(","))
+    else:
+        name, props = state, {}
+    c = Compound({"Name": String(name)})
+    if props:
+        c["Properties"] = Compound({k: String(v) for k, v in props.items()})
+    return c
+
+
+def pack(indices, bits):
+    """Pack 4096 indices into longs (no spanning across longs)."""
+    per = 64 // bits
+    n = math.ceil(4096 / per)
+    vals = np.zeros(n * per, dtype=np.uint64)
+    vals[:4096] = indices.astype(np.uint64)
+    vals = vals.reshape(n, per)
+    shifts = (np.arange(per, dtype=np.uint64) * np.uint64(bits))
+    longs = np.bitwise_or.reduce(vals << shifts, axis=1)
+    return longs.view(np.int64)
+
+
+def section_nbt(y, block_ids, states_nbt, biome="minecraft:plains"):
+    """block_ids: (16,16,16) array indexed [y, z, x] of global palette ids."""
+    flat = block_ids.reshape(-1)
+    uniq, inv = np.unique(flat, return_inverse=True)
+    bs = Compound({"palette": List[Compound]([states_nbt[u] for u in uniq])})
+    if len(uniq) > 1:
+        bits = max(4, math.ceil(math.log2(len(uniq))))
+        bs["data"] = LongArray(pack(inv, bits))
+    return Compound({
+        "Y": Byte(y),
+        "block_states": bs,
+        "biomes": Compound({"palette": List[String]([String(biome)])}),
+    })
+
+
+def chunk_nbt(cx, cz, column, y0, states_nbt, stone_id, bedrock_id):
+    """column: (16,16,H) indexed [x, z, y-y0]."""
+    H = column.shape[2]
+    sections = []
+    for sy in range(MIN_SECTION, MAX_SECTION + 1):
+        ylo = sy * 16
+        sec = np.zeros((16, 16, 16), dtype=np.uint8)  # [y, z, x]
+        for dy in range(16):
+            wy = ylo + dy
+            if wy < y0:
+                sec[dy] = bedrock_id if wy == -64 else stone_id
+            elif wy - y0 < H:
+                sec[dy] = column[:, :, wy - y0].T
+        sections.append(section_nbt(sy, sec, states_nbt))
+    return Compound({
+        "DataVersion": Int(DATA_VERSION), "xPos": Int(cx), "zPos": Int(cz), "yPos": Int(MIN_SECTION),
+        "Status": String("minecraft:full"), "LastUpdate": Long(0), "InhabitedTime": Long(0),
+        "isLightOn": Byte(0), "sections": List[Compound](sections),
+        "block_entities": List[Compound]([]), "block_ticks": List[Compound]([]),
+        "fluid_ticks": List[Compound]([]),
+        "structures": Compound({"References": Compound({}), "starts": Compound({})}),
+        "Heightmaps": Compound({}),
+    })
+
+
+def write_region(path, rx, rz, grid, y0, states, block_entities=None):
+    """grid: (512,512,H) uint8 indexed [x, z, y-y0] for region (rx, rz)."""
+    states_nbt = [parse_state(s) for s in states]
+    stone_id = states.index("minecraft:stone")
+    bedrock_id = states.index("minecraft:bedrock")
+    block_entities = block_entities or {}
+    locations = bytearray(4096)
+    timestamps = bytearray(4096)
+    body = bytearray()
+    sector = 2
+    for lz in range(32):
+        for lx in range(32):
+            cx, cz = rx * 32 + lx, rz * 32 + lz
+            col = grid[lx * 16:(lx + 1) * 16, lz * 16:(lz + 1) * 16, :]
+            nb = chunk_nbt(cx, cz, col, y0, states_nbt, stone_id, bedrock_id)
+            if (cx, cz) in block_entities:
+                nb["block_entities"] = List[Compound](block_entities[(cx, cz)])
+            buf = io.BytesIO()
+            nbtlib.File(nb).write(buf)
+            data = zlib.compress(buf.getvalue())
+            payload = struct.pack(">IB", len(data) + 1, 2) + data
+            pad = (-len(payload)) % 4096
+            payload += b"\0" * pad
+            n_sectors = len(payload) // 4096
+            i = lx + lz * 32
+            locations[i * 4:i * 4 + 4] = struct.pack(">I", (sector << 8) | n_sectors)
+            body += payload
+            sector += n_sectors
+    with open(path, "wb") as f:
+        f.write(locations)
+        f.write(timestamps)
+        f.write(body)
