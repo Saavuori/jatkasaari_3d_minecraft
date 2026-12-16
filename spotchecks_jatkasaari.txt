@@ -22,3 +22,4 @@
 228 64 1344 minecraft:stone_bricks  # Saukonnokanallas quay edge
 483 65 1536 minecraft:calcite  # Melkinlaituri school wall
 822 62 1422 minecraft:sand  # Ahdinranta beach
+     # L3 Makasiini brick wall
