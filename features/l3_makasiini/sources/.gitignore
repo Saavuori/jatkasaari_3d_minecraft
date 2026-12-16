@@ -1,0 +1,6 @@
+# third-party photos, renders and documents: local reference only, not committed
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.pdf

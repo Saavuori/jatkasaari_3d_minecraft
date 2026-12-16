@@ -1,0 +1,8 @@
+id = "l3_makasiini"
+title = "L3 Makasiini, Tyynenmerenkatu 6 (Lars Sonck 1924; as standing in 2026, roof renewed)"
+phase = "landmark"
+order = 70
+area = [1265, 779, 1315, 911]      # measured by check.py (+2)
+entry = "feature:build"
+status = "draft"
+sources = ["features/l3_makasiini/research.md", "data/raw/l3_makasiini/L3-pohjat-06_2023.pdf"]
