@@ -1,0 +1,9 @@
+id = "ahdinranta"
+title = "Ahdinranta: beach, shore, Valtamerilaituri and outdoor exercise area"
+phase = "pre_trees"
+order = 35
+area = [712, 1365, 886, 1617]      # measured by check.py (+2)
+entry = "feature:build"
+status = "draft"
+sources = ["data/raw/future/ahdinallas_park/puistosuunnitelma.pdf",   # plan 32037/2, Ramboll 28.1.2025
+           "features/ahdinranta/research.md"]
