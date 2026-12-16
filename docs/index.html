@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Helsinki in Minecraft: one block per metre</title>
+<meta name="description" content="A 1:1 Minecraft Java world of central Helsinki built from the city's open data, with Jätkäsaari finished as planned. Free to download and put on your own server.">
+<meta property="og:title" content="Helsinki in Minecraft">
+<meta property="og:description" content="Central Helsinki at 1:1, built from open data. Walk Jätkäsaari years before it is finished.">
+<meta property="og:image" content="site/hero.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #cee0f0;      /* the renders' own background: pictures float on the page */
+    --sky-deep: #b9d1e8;
+    --ink: #14284b;      /* Baltic navy */
+    --sea: #26436c;      /* the world's sea colour */
+    --patina: #2f7a65;   /* copper roofs of the old town */
+    --brick: #9b3a2b;    /* Jätkäsaari brick: marks what is still only planned */
+    --paper: #f5f9fd;
+    --display: "Bricolage Grotesque", system-ui, sans-serif;
+    --body: "Instrument Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+    --w: 1180px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--sky); color: var(--ink); font: 17px/1.6 var(--body); }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--brick); outline-offset: 3px; border-radius: 2px; }
+  .wrap { max-width: var(--w); margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+
+  /* nav */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+  .mark { font: 800 19px/1 var(--display); font-variation-settings: "wdth" 80; letter-spacing: .01em; text-decoration: none; }
+  .mark span { color: var(--patina); }
+  nav ul { display: flex; gap: 26px; list-style: none; margin: 0; padding: 0; font-weight: 500; font-size: 15px; }
+  nav ul a { text-decoration: none; }
+  nav ul a:hover { color: var(--patina); }
+
+  /* hero */
+  .hero { position: relative; padding-top: 28px; }
+  .hero h1 {
+    font: 800 clamp(52px, 10.5vw, 148px)/.86 var(--display);
+    font-variation-settings: "wdth" 75, "opsz" 96;
+    letter-spacing: -.025em; margin: 0; max-width: 11ch;
+  }
+  .hero h1 em { font-style: normal; color: var(--patina); }
+  .hero .lede { max-width: 34rem; font-size: 20px; margin: 26px 0 30px; }
+  .hero .lede strong { color: var(--brick); font-weight: 600; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; }
+  .btn {
+    display: inline-block; padding: 14px 22px; font: 600 16px/1 var(--body); text-decoration: none;
+    background: var(--ink); color: var(--paper); border-radius: 4px; box-shadow: 4px 4px 0 var(--sea);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--sea); }
+  .btn.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+  .btn.ghost:hover { box-shadow: inset 0 0 0 2px var(--ink), 4px 4px 0 var(--sea); }
+  .hero-img { margin-top: -40px; width: 100%; }
+  .spec {
+    display: flex; flex-wrap: wrap; gap: 8px 30px; font: 400 14px/1.4 var(--mono);
+    border-top: 2px solid var(--ink); padding-top: 14px; margin-top: 8px;
+  }
+  .spec b { font-weight: 600; }
+
+  /* sections */
+  section { padding: 110px 0 0; }
+  .kicker { font: 600 13px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--patina); margin: 0 0 14px; }
+  h2 { font: 800 clamp(36px, 5.6vw, 72px)/.95 var(--display); font-variation-settings: "wdth" 78; letter-spacing: -.02em; margin: 0 0 20px; max-width: 16ch; }
+  .intro { max-width: 40rem; font-size: 19px; margin: 0 0 40px; }
+
+  /* the signature: then / planned slider */
+  .compare {
+    position: relative; width: 100%; aspect-ratio: 1400 / 1190; max-height: 86vh; margin: 0 auto;
+    overflow: hidden; border-radius: 6px; box-shadow: 0 30px 60px -30px rgba(20, 40, 75, .55);
+    user-select: none; touch-action: pan-y; cursor: ew-resize; background: var(--sea);
+  }
+  .compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+  .compare .then { clip-path: inset(0 calc(100% - var(--pos, 50%)) 0 0); image-rendering: auto; }
+  .compare .handle {
+    position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 0; border-left: 3px solid var(--paper);
+  }
+  .compare .grip {
+    position: absolute; top: 50%; left: 0; transform: translate(-50%, -50%);
+    width: 52px; height: 52px; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink);
+    display: grid; place-items: center; font: 600 18px/1 var(--mono); color: var(--ink);
+  }
+  .compare .tag {
+    position: absolute; top: 18px; padding: 8px 12px; font: 600 13px/1 var(--mono); letter-spacing: .04em;
+    background: var(--paper); border-radius: 3px; pointer-events: none;
+  }
+  .compare .tag.l { left: 18px; }
+  .compare .tag.r { right: 18px; background: var(--brick); color: var(--paper); }
+  .compare input { position: absolute; inset: auto 0 0 0; width: 100%; opacity: 0; height: 100%; cursor: ew-resize; margin: 0; }
+  .compare input:focus-visible ~ .handle .grip { outline: 3px solid var(--brick); outline-offset: 3px; }
+  .caption { font: 400 14px/1.5 var(--mono); margin-top: 14px; max-width: 60rem; }
+
+  /* 3D viewer */
+  .viewer { position: relative; height: min(78vh, 760px); border-radius: 6px; overflow: hidden; background: var(--sky);
+    box-shadow: 0 30px 60px -30px rgba(20, 40, 75, .55), inset 0 0 0 2px var(--sky-deep); touch-action: none; }
+  .viewer canvas { display: block; width: 100% !important; height: 100% !important; }
+  .viewer .vstatus { position: absolute; inset: 0; display: grid; place-items: center; font: 600 15px/1 var(--mono); pointer-events: none; }
+  .viewer .vstatus:empty { display: none; }
+  .viewer .help { position: absolute; left: 14px; bottom: 14px; font: 400 12.5px/1.5 var(--mono); background: rgba(245, 249, 253, .9);
+    padding: 8px 11px; border-radius: 3px; pointer-events: none; }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .jump button, .show3d { font: 600 13px/1 var(--body); padding: 9px 12px; border-radius: 3px; cursor: pointer;
+    background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
+  .jump button:hover, .show3d:hover { background: var(--ink); color: var(--paper); }
+  .show3d { margin-right: 8px; }
+
+  /* places */
+  .places { display: grid; grid-template-columns: repeat(12, 1fr); gap: 56px 32px; }
+  .place { grid-column: span 6; }
+  .place.wide { grid-column: 1 / -1; }
+  .place.wide .meta { max-width: 44rem; }
+  .place img { margin-bottom: 14px; }
+  .place h3 { font: 700 26px/1.1 var(--display); font-variation-settings: "wdth" 85; margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .place p { margin: 0 0 10px; }
+  .status { font: 600 11px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; padding: 5px 7px 4px; border-radius: 3px; }
+  .status.planned { background: var(--brick); color: var(--paper); }
+  .status.standing { background: var(--patina); color: var(--paper); }
+  .tp {
+    font: 400 13px/1 var(--mono); background: transparent; border: 1.5px dashed var(--sea); color: var(--sea);
+    padding: 7px 10px; border-radius: 3px; cursor: pointer;
+  }
+  .tp:hover { border-style: solid; background: var(--paper); }
+
+  /* whole city */
+  .city { display: grid; grid-template-columns: 5fr 7fr; gap: 48px; align-items: center; }
+  .city .map { border-radius: 6px; box-shadow: 0 30px 60px -30px rgba(20, 40, 75, .55); }
+  .sources { list-style: none; padding: 0; margin: 24px 0 0; border-top: 2px solid var(--ink); }
+  .sources li { display: grid; grid-template-columns: 1fr 1.25fr; gap: 16px; padding: 11px 0; border-bottom: 1px solid var(--sky-deep); font-size: 15px; }
+  .sources li b { font-weight: 600; }
+
+  /* get it */
+  .get { background: var(--ink); color: var(--paper); margin-top: 120px; padding: 100px 0 110px; }
+  .get .kicker { color: #8fd0bc; }
+  .get h2 { color: var(--paper); }
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 40px; }
+  .way { border-top: 3px solid #8fd0bc; padding-top: 20px; }
+  .way h3 { font: 700 24px/1.1 var(--display); font-variation-settings: "wdth" 85; margin: 0 0 12px; }
+  .way ol { margin: 0; padding-left: 20px; }
+  .way li { margin-bottom: 8px; font-size: 15.5px; }
+  code { font: 400 .86em/1.4 var(--mono); background: rgba(206, 224, 240, .14); padding: 2px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+  .get .note { margin-top: 44px; font-size: 15px; color: #c3d5e8; max-width: 46rem; }
+  .get .note a { color: var(--paper); }
+
+  footer { padding: 46px 0 60px; font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 30px); opacity: 0;
+    background: var(--ink); color: var(--paper); font: 400 14px/1 var(--mono); padding: 12px 16px; border-radius: 4px;
+    transition: opacity .2s, transform .2s; pointer-events: none;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 860px) {
+    nav ul { display: none; }
+    .hero-img { margin-top: 10px; }
+    .place, .place.wide { grid-column: 1 / -1; }
+    .city, .ways { grid-template-columns: 1fr; }
+    section { padding-top: 80px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .toast { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <nav>
+    <a class="mark" href="#">HELSINKI<span>/</span>MINECRAFT</a>
+    <ul>
+      <li><a href="#planned">Jätkäsaari as planned</a></li>
+      <li><a href="#explore">3D view</a></li>
+      <li><a href="#places">Places</a></li>
+      <li><a href="#city">How it's made</a></li>
+      <li><a href="#get">Get the world</a></li>
+    </ul>
+  </nav>
+
+  <div class="hero">
+    <h1>Helsinki, one block per <em>metre</em>.</h1>
+    <p class="lede">A 1:1 Minecraft world of central Helsinki, built from the city's open data. Jätkäsaari is
+      already <strong>finished as planned</strong>, so you can walk its streets years before the real ones open.</p>
+    <div class="cta">
+      <a class="btn" href="#get">Get the world</a>
+      <a class="btn ghost" href="#explore">Fly over it in 3D</a>
+    </div>
+  </div>
+  <img class="hero-img" src="site/hero.webp" width="2800" height="1444"
+       alt="Isometric view of Jätkäsaari in Minecraft: brick housing blocks, courtyard parks, the boat basin and the West Terminal, surrounded by sea">
+  <div class="spec">
+    <span><b>4.6 × 3.8 km</b> Jätkäsaari to Katajanokka</span>
+    <span><b>~3,500</b> buildings in place</span>
+    <span><b>1 block</b> = 1 metre</span>
+    <span><b>Java 1.21+</b></span>
+  </div>
+</header>
+
+<main>
+<section id="planned" class="wrap">
+  <p class="kicker">Jätkäsaari · 2026 → as planned</p>
+  <h2>Drag to see what isn't built yet.</h2>
+  <p class="intro">On the left is the city's aerial photo from April 2026, where the south and west of Jätkäsaari are
+    still sand and cranes. On the right is the same ground in the world, built from the zoning plans, park plans and
+    building drawings.</p>
+  <div class="compare" id="compare" style="--pos:50%">
+    <img src="site/compare_planned.webp" width="1400" height="1190" alt="Jätkäsaari in the Minecraft world from above, every block finished">
+    <img class="then" src="site/compare_2026.webp" width="1400" height="1190" alt="Aerial photo of Jätkäsaari in April 2026, with large building sites">
+    <span class="tag l">April 2026</span>
+    <span class="tag r">As planned</span>
+    <input type="range" min="0" max="100" value="50" aria-label="Move between the 2026 aerial photo and the planned world">
+    <div class="handle"><div class="grip" aria-hidden="true">⇆</div></div>
+  </div>
+  <p class="caption">Aerial photo © City of Helsinki, CC BY 4.0. The world is shown from above at 1 pixel per block.</p>
+</section>
+
+<section id="explore" class="wrap">
+  <p class="kicker">Live 3D · Jätkäsaari and Länsisatama</p>
+  <h2>Fly over it in your browser.</h2>
+  <p class="intro">These are the actual blocks of the world, about three million of them, loaded straight into this page.
+    Drag to move, right-drag to turn, scroll to zoom.</p>
+  <div class="viewer" id="viewer">
+    <div class="vstatus" id="vstatus">Loading the 3D view…</div>
+    <div class="help">drag: move · right-drag: turn · scroll: zoom</div>
+  </div>
+  <div class="jump" id="jump" aria-label="Fly to a place">
+    <button data-go="560 64 1350 900">Whole island</button>
+    <button data-go="290 64 1440">Saukonnokanallas</button>
+    <button data-go="483 66 1536">Melkinlaituri school</button>
+    <button data-go="800 64 1480">Ahdinranta</button>
+    <button data-go="400 64 850">Saukonpaadenpuisto</button>
+    <button data-go="1290 66 845">L3 Makasiini</button>
+    <button data-go="1000 66 1170">Kuplahalli &amp; Bunkkeri</button>
+    <button data-go="740 70 1750">Victoria I</button>
+  </div>
+</section>
+
+<section id="places" class="wrap">
+  <p class="kicker">Places, modelled by hand</p>
+  <h2>Built from the drawings, not guessed.</h2>
+  <p class="intro">Most of the city is made automatically. These places got more care: each one is modelled from its plans,
+    drawings or photos. <span class="status planned">planned</span> means it is still a plan or a building site in 2026.
+    <span class="status standing">standing</span> means it is there today. Click a coordinate to copy the teleport command.</p>
+
+  <div class="places">
+    <article class="place wide">
+      <img src="site/melkinlaituri.webp" width="1600" height="828" loading="lazy" alt="Western Jätkäsaari in Minecraft: housing blocks, the school, the boat basin and the shore park">
+      <div class="meta">
+        <h3>Western Jätkäsaari <span class="status planned">planned</span></h3>
+        <p>The last blocks of the district: courtyards, the shore park and the streets between, all from the zoning plans.</p>
+        <button class="show3d" data-go="480 66 1500">Show in 3D</button><button class="tp" data-tp="480 66 1500">tp 480 66 1500</button>
+      </div>
+    </article>
+    <article class="place">
+      <img src="site/ahdin.webp" width="1200" height="695" loading="lazy" alt="Ahdinranta beach and shore park in Minecraft">
+      <h3>Ahdinranta <span class="status planned">planned</span></h3>
+      <p>The beach, the stepped shore and Valtamerilaituri around Ahdinallas, from the city's park plan.</p>
+      <button class="show3d" data-go="822 64 1422">Show in 3D</button><button class="tp" data-tp="822 64 1422">tp 822 64 1422</button>
+    </article>
+    <article class="place">
+      <img src="site/basin.webp" width="1000" height="573" loading="lazy" alt="Saukonnokanallas boat basin with piers and a dog park">
+      <h3>Saukonnokanallas <span class="status planned">planned</span></h3>
+      <p>The small-boat basin, its piers, the sand island and the fenced dog park.</p>
+      <button class="show3d" data-go="290 64 1440">Show in 3D</button><button class="tp" data-tp="290 64 1440">tp 290 64 1440</button>
+    </article>
+    <article class="place">
+      <img src="site/school.webp" width="1000" height="599" loading="lazy" alt="Melkinlaituri school and daycare">
+      <h3>Melkinlaituri school <span class="status planned">planned</span></h3>
+      <p>The comprehensive school and daycare, with its yards and rooftop terraces.</p>
+      <button class="show3d" data-go="483 66 1536">Show in 3D</button><button class="tp" data-tp="483 66 1536">tp 483 66 1536</button>
+    </article>
+    <article class="place">
+      <img src="site/hitas.webp" width="1200" height="685" loading="lazy" alt="Aruba, Atolli and Naurunkatu 1 housing blocks">
+      <h3>Aruba, Atolli, Naurunkatu 1 <span class="status planned">planned</span></h3>
+      <p>Housing blocks built from their sales brochures' floor plans, down to the balconies.</p>
+      <button class="show3d" data-go="480 70 1410">Show in 3D</button><button class="tp" data-tp="480 70 1410">tp 480 70 1410</button>
+    </article>
+    <article class="place">
+      <img src="site/saukonpaa.webp" width="1400" height="787" loading="lazy" alt="Saukonpaadenpuisto shore park">
+      <h3>Saukonpaadenpuisto <span class="status standing">standing</span></h3>
+      <p>The 2021 shore park on the tip of Saukonpaasi: granite steps, timber decks and meadows.</p>
+      <button class="show3d" data-go="237 66 831">Show in 3D</button><button class="tp" data-tp="237 66 831">tp 237 66 831</button>
+    </article>
+    <article class="place">
+      <img src="site/l3.webp" width="1000" height="542" loading="lazy" alt="L3 Makasiini harbour warehouse">
+      <h3>L3 Makasiini <span class="status standing">standing</span></h3>
+      <p>Lars Sonck's 1924 harbour warehouse: red brick, rows of windows and the long roof.</p>
+      <button class="show3d" data-go="1290 66 845">Show in 3D</button><button class="tp" data-tp="1290 66 845">tp 1290 66 845</button>
+    </article>
+    <article class="place">
+      <img src="site/kupla_bunkkeri.webp" width="1200" height="715" loading="lazy" alt="Kuplahalli dome and Bunkkeri sports centre">
+      <h3>Kuplahalli &amp; Bunkkeri <span class="status standing">standing</span></h3>
+      <p>The white sports dome and the old harbour bunker, turned into a swimming and sports centre.</p>
+      <button class="show3d" data-go="1000 66 1270">Show in 3D</button><button class="tp" data-tp="1000 66 1270">tp 1000 66 1270</button>
+    </article>
+    <article class="place">
+      <img src="site/victoria.webp" width="1000" height="554" loading="lazy" alt="The ferry Victoria I at West Terminal 2">
+      <h3>Victoria I <span class="status standing">standing</span></h3>
+      <p>The Tallink cruise ferry, moored at West Terminal 2.</p>
+      <button class="show3d" data-go="740 70 1750">Show in 3D</button><button class="tp" data-tp="740 70 1750">tp 740 70 1750</button>
+    </article>
+    <article class="place">
+      <img src="site/skywheel.webp" width="1000" height="601" loading="lazy" alt="SkyWheel Helsinki and Allas Sea Pool">
+      <h3>SkyWheel &amp; Allas <span class="status standing">standing</span></h3>
+      <p>The Ferris wheel and the sea pool in Katajanokka.</p>
+      <button class="tp" data-tp="3280 64 -180">tp 3280 64 -180</button>
+    </article>
+  </div>
+</section>
+
+<section id="city" class="wrap">
+  <p class="kicker">The rest of the city</p>
+  <h2>Every building, from open data.</h2>
+  <div class="city">
+    <div>
+      <p class="intro" style="margin-bottom:0">Every street of the centre is here: Senate Square, the Market Square, the Esplanadi,
+        Kruununhaka and Katajanokka. The world is rebuilt from the city's data by a script. Nobody placed these blocks by hand.</p>
+      <ul class="sources">
+        <li><b>Building shapes, wall colours</b><span>2017 3D city mesh</span></li>
+        <li><b>Storeys, facades, year built</b><span>Building register</span></li>
+        <li><b>Ground height</b><span>2021 elevation model, 1 m</span></li>
+        <li><b>Roofs and ground colours</b><span>Aerial photo, April 2026</span></li>
+        <li><b>Streets, trees, lamps, benches</b><span>OpenStreetMap</span></li>
+      </ul>
+    </div>
+    <img class="map" src="site/map.webp" width="1840" height="1520" loading="lazy" alt="The whole world from above: Helsinki city centre, Jätkäsaari, Katajanokka and the islands">
+  </div>
+  <img src="site/centre.webp" width="2400" height="1218" loading="lazy" style="margin-top:70px"
+       alt="Isometric view of the city centre: Senate Square, the Cathedral, the Market Square, Katajanokka and the SkyWheel">
+  <p class="caption">The city centre from the south-west: Senate Square and the Cathedral in the middle, the Market Square on the
+    shore, and Katajanokka with the SkyWheel on the right.</p>
+</section>
+</main>
+
+<section id="get" class="get">
+  <div class="wrap">
+    <p class="kicker">Get the world</p>
+    <h2>Put Helsinki on your own server.</h2>
+    <p class="intro">The world is a folder of 72 region files, about 290 MB. Build them with the scripts in the repository,
+      then drop them into an empty world.</p>
+    <div class="ways">
+      <div class="way">
+        <h3>Single player</h3>
+        <ol>
+          <li>Create a Creative world: <em>Superflat → Presets → The Void</em>.</li>
+          <li>Open it once, then quit.</li>
+          <li>Copy the <code>r.*.mca</code> files into <code>saves/&lt;world&gt;/region/</code>.</li>
+          <li>Open it and run <code>/tp @s 829 72 979</code>.</li>
+        </ol>
+      </div>
+      <div class="way">
+        <h3>Paper + Multiverse</h3>
+        <ol>
+          <li>Create an empty void world with <code>mv create</code> (the README has the exact command).</li>
+          <li>Run <code>mv unload jatkasaari</code> and copy the region files into its <code>region/</code> folder.</li>
+          <li>Run <code>mv load jatkasaari</code>, then <code>/mvtp jatkasaari</code>.</li>
+        </ol>
+      </div>
+      <div class="way">
+        <h3>Docker server</h3>
+        <ol>
+          <li>Copy <code>server.env.example</code> to <code>server.env</code> and fill in your server.</li>
+          <li>Run <code>sh deploy.sh</code>. It creates the world, copies the files, and sets up Chunky and BlueMap.</li>
+          <li>Later, run <code>sh deploy.sh --changed</code> to copy only what changed.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="note">Build it yourself with Python 3.13 and about 7 GB of downloads. The README on GitHub has the full steps.
+      You can also add a place you know, or widen the map: each hand-made place is one folder with its own sources.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>City of Helsinki open data, CC BY 4.0 · OpenStreetMap contributors, ODbL.</span>
+    <span>A hobby project, not affiliated with Mojang, Microsoft or the City of Helsinki.</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+  import { startViewer } from './site/viewer.js';
+  const el = document.getElementById('viewer'), st = document.getElementById('vstatus');
+  let viewer = null;
+  const go = (b, scroll) => {
+    const [x, y, z, d] = b.dataset.go.split(' ').map(Number);
+    if (scroll) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    viewer && viewer.flyTo(x, y, z, d || 230);
+  };
+  document.querySelectorAll('#jump button').forEach(b => b.addEventListener('click', () => go(b, false)));
+  document.querySelectorAll('.show3d').forEach(b => b.addEventListener('click', () => go(b, true)));
+  // start when the viewer comes near the screen, so the page itself loads fast
+  new IntersectionObserver((es, io) => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    startViewer(el, { url: 'site/world.bin.gz', status: t => st.textContent = t })
+      .then(v => viewer = v)
+      .catch(e => st.textContent = 'The 3D view could not start: ' + e.message);
+  }, { rootMargin: '600px' }).observe(el);
+</script>
+<script>
+  // then / planned slider: the range input does keyboard and screen-reader access, pointer drags move it too
+  const cmp = document.getElementById('compare');
+  const range = cmp.querySelector('input');
+  const set = v => { cmp.style.setProperty('--pos', v + '%'); range.value = v; };
+  range.addEventListener('input', () => set(range.value));
+  let drag = false;
+  const move = e => {
+    const r = cmp.getBoundingClientRect();
+    set(Math.max(0, Math.min(100, (e.clientX - r.left) / r.width * 100)).toFixed(1));
+  };
+  cmp.addEventListener('pointerdown', e => { drag = true; cmp.setPointerCapture(e.pointerId); move(e); });
+  cmp.addEventListener('pointermove', e => drag && move(e));
+  cmp.addEventListener('pointerup', () => drag = false);
+
+  // copy teleport commands
+  const toast = document.getElementById('toast');
+  let t;
+  document.querySelectorAll('.tp').forEach(b => b.addEventListener('click', async () => {
+    const cmd = '/tp @s ' + b.dataset.tp;
+    try { await navigator.clipboard.writeText(cmd); toast.textContent = 'Copied ' + cmd; }
+    catch { toast.textContent = cmd; }
+    toast.classList.add('on'); clearTimeout(t); t = setTimeout(() => toast.classList.remove('on'), 1800);
+  }));
+</script>
+</body>
+</html>
