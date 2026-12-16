@@ -7,7 +7,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 
 | id | what | branch / agent | notes |
 |---|---|---|---|
-| | | | |
+| saukonnokanallas | small-boat basin, dog park, parking, service building, winter swimming (plan VIO6485/1, 28.10.2025) | feature/saukonnokanallas, agent | runs after future_jatkasaari, inside the plan boundary |
 
 ## Ideas
 
