@@ -4,6 +4,6 @@ phase = "pre_trees"
 order = 25
 area = [225, 706, 603, 1001]      # measured by check.py (+2)
 entry = "feature:build"
-status = "draft"
+status = "reviewed"
 sources = ["https://kartta.hel.fi/ws/geoserver/avoindata/wfs (YLRE_Viheralue_alue, YLRE_Viherosat_alue/piste/viiva, Puurekisteri_piste; fetched 2026-12-16, in data/)",
            "https://www.wsp.com/fi-fi/projects/saukonpaadenpuisto", "research.md"]
