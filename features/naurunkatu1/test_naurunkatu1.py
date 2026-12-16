@@ -1,343 +1,368 @@
-"""Build only the tile that holds Asunto Oy Helsingin Merenranta with landmark_naurunkatu1 hooked in,
-and save previews. Does not edit build.py and writes no regions (build_tile(..., write=False)).
+"""Tests for landmark_naurunkatu1 on a small synthetic world, and the plan comparison image.
 
-    python scripts/test_naurunkatu1.py            # full tile: generic build + hook (~3-6 min)
-    python scripts/test_naurunkatu1.py --cached   # re-run only the hook on the cached generic crop
-    python scripts/test_naurunkatu1.py --no-hook  # generic result only (for before/after)
+    .venv/Scripts/python features/naurunkatu1/test_naurunkatu1.py            # run the checks (~10 s)
+    .venv/Scripts/python features/naurunkatu1/test_naurunkatu1.py --images   # also write compare_plans.png
 
-The hook runs where build.py would call it: after buildings, park, trees and landmarks, right before
-render_top. Outputs in data/work:
-    naurunkatu1_top.png       top view, north up (left) and in the building frame like the site plan (right)
-    naurunkatu1_side.png      elevations: Melkinlaituri, Naurunkatu, Tongankuja, two courtyard faces
-    naurunkatu1_section.png   sections through stairwells A and C
-    naurunkatu1_cache.npz     generic crop before the hook (for --cached)
+The world is flat stone with its top at y 65 (the street level around the site), with a strip 2 blocks
+higher along Tongankuja like the real world. The checks:
+    all or nothing   a grid that does not hold the whole site is left untouched
+    tiles            the same blocks come out wherever the tile grid starts
+    storeys          roof heights of the eight sections (4-6 storeys, gate 4, stair to the gallery 3)
+    gate             the passage is open through floors 1-2 and closed above
+    stairs           each stairwell can be walked from the ground floor to its top floor
+    flats            on every floor the stair halls reach most rooms through the carved doors
+    furniture        beds, kitchens, bathrooms and saunas in about the numbers the plans have
+    streets          the courtyard and yards meet the surrounding ground with steps of at most 1 block
+compare_plans.png: the brochure plans of floors 1, 3 and 6 beside model slices at the same scale, and the
+Naurunkatu elevation beside the model seen from Naurunkatu.
 """
 import sys
-import time
+from collections import deque
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-import config as C                      # noqa: E402
-import landmark_naurunkatu1 as L        # noqa: E402
-from blocks import Palette, block_rgb   # noqa: E402
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parents[1] / "scripts"))
+import config as C                       # noqa: E402
+import landmark_naurunkatu1 as L         # noqa: E402
+from blocks import BLOCK_DTYPE, Palette, block_rgb   # noqa: E402
 
-PAD = 60                                 # crop margin around the building + courtyard (blocks)
-CACHE = C.WORK / "naurunkatu1_cache.npz"
-EXTRA = {"deepslate_bricks": (72, 72, 74), "stone_brick_stairs": (122, 121, 122), "chain": (60, 60, 70),
-         "spruce_fence": (114, 84, 48), "smooth_quartz_stairs": (236, 230, 223), "short_grass": (98, 140, 62),
-         "glass": (70, 92, 112), "light": (0, 0, 0), "oak_door": (160, 120, 60), "iron_bars": (150, 150, 155),
-         "smooth_stone_slab": (175, 175, 175), "polished_deepslate_slab": (40, 45, 70)}
+GX0, GZ0, W, D = 530, 1440, 180, 180     # world box of the synthetic grid (holds the whole site)
 
 
-def rgb_of(state):
-    name = state.split(":")[-1].split("[")[0]
-    return EXTRA.get(name) or block_rgb(state)
-
-
-def crop_box():
-    """World block box (x0, z0, x1, z1) around building + courtyard."""
-    pts = []
-    C.set_grid(0, 0)
-    for a in (-6, 72):
-        for b in (-6, 86):
-            pts.append(L._grid(a, b))
-    xs, zs = [p[0] for p in pts], [p[1] for p in pts]
-    return min(xs) - PAD, min(zs) - PAD, max(xs) + PAD, max(zs) + PAD
-
-
-def run_tile(hook=True):
-    import build
-    box = crop_box()
-    cx, cz = (box[0] + box[2]) // 2, (box[1] + box[3]) // 2
-    core = next(t for t in C.tiles() if t[0] <= cx < t[2] and t[1] <= cz < t[3])
-    st = {}
-    orig_terrain, orig_render = build.build_terrain, build.render_top
-
-    def terrain(*a, **k):
-        ytop, roads = orig_terrain(*a, **k)
-        st["ytop"] = ytop
-        return ytop, roads
-
-    def render(G):
-        gx0, gz0 = C.GX0, C.GZ0
-        x0, z0, x1, z1 = box[0] - gx0, box[1] - gz0, box[2] - gx0, box[3] - gz0
-        np.savez_compressed(CACHE, G=G[x0:x1, z0:z1], ytop=st["ytop"][x0:x1, z0:z1],
-                            states=np.array(build.P.states), origin=np.array([box[0], box[1]]))
-        if hook:
-            t = time.time()
-            rep = L.build(G, build.P, st["ytop"])
-            print("  hook:", rep, f"{time.time() - t:.1f}s", flush=True)
-        st["G"] = G[x0:x1, z0:z1].copy()
-        st["states"] = list(build.P.states)
-        return orig_render(G)
-
-    build.build_terrain, build.render_top = terrain, render
-    build.load_global()
-    build.osm_all()
-    ox, oz = build._canvas_origin()
-    big = np.zeros((C.BOX_Z1 - oz + 1024, C.BOX_X1 - ox + 1024, 3), np.uint8)
-    print("tile core", core, flush=True)
-    build.build_tile(core, False, big, [], [])
-    C.set_grid(box[0], box[1])
-    return st["G"], st["states"]
-
-
-def run_cached():
-    d = np.load(CACHE)
-    G, ytop = d["G"].copy(), d["ytop"]
+def world(gx0=GX0, gz0=GZ0, w=W, d=D):
+    C.set_grid(gx0, gz0)
     P = Palette()
-    P.states = [str(s) for s in d["states"]]
-    P.index = {s: i for i, s in enumerate(P.states)}
-    ox, oz = (int(v) for v in d["origin"])
-    C.set_grid(ox, oz)
-    t = time.time()
-    rep = L.build(G, P, ytop)
-    print("hook:", rep, f"{time.time() - t:.1f}s  palette {len(P.states)}")
-    return G, P.states
+    G = np.zeros((w, d, 256), BLOCK_DTYPE)
+    stone = P("stone")
+    G[:, :, :66] = stone
+    ytop = np.full((w, d), 65, np.int32)
+    gx, gz = np.meshgrid(np.arange(w), np.arange(d), indexing="ij")
+    A, B = L._local(gx, gz)
+    high = A > 67.5                       # Tongankuja lies higher
+    G[high, 66:68] = stone
+    ytop[high] = 67
+    import build
+    build.P, build.W, build.D = P, w, d
+    ctx = dict(G=G, P=P, ytop=ytop, label=np.zeros((w, d), np.int64), footprint=np.zeros((w, d), bool),
+               place_tree=build.place_tree)
+    return ctx
 
 
-# ------------------------------------------------------------------ rendering
-def top_view(G, cols, scale=3):
-    H = G.shape[2]
-    nonair = G != 0
-    topy = H - 1 - np.argmax(nonair[:, :, ::-1], axis=2)
-    ids = np.take_along_axis(G, topy[..., None], axis=2)[..., 0]
-    img = cols[ids].astype(float)
-    shade = (0.7 + 0.3 * (topy - 62) / 25).clip(0.6, 1.25)[..., None]
-    img = (img * shade).clip(0, 255).astype(np.uint8).transpose(1, 0, 2)
-    return Image.fromarray(img).resize((G.shape[0] * scale, G.shape[1] * scale), Image.NEAREST), topy
+def run(gx0=GX0, gz0=GZ0, w=W, d=D):
+    ctx = world(gx0, gz0, w, d)
+    rep = L.build_naurunkatu1(ctx)
+    return ctx, rep
 
 
-def local_sampler(G):
-    nx, nz = G.shape[:2]
-
-    def cell(a, b):
-        e = L._O[0] + a * L._U[0] + b * L._V[0]
-        n = L._O[1] + a * L._U[1] + b * L._V[1]
-        x = np.floor(e - C.E0).astype(int)
-        z = np.floor(C.N0 - n).astype(int)
-        ok = (x >= 0) & (x < nx) & (z >= 0) & (z < nz)
-        return np.clip(x, 0, nx - 1), np.clip(z, 0, nz - 1), ok
-    return cell
+def names(ctx):
+    return np.array([s.split(":")[-1].split("[")[0] for s in ctx["P"].states])
 
 
-def plan_view(G, cols, topy, s=4):
-    """Top view in the building frame: a up, b to the right (like the brochure's site plan)."""
-    cell = local_sampler(G)
-    av = np.arange(90, -10, -1 / s)
-    bv = np.arange(-10, 90, 1 / s)
-    Aa, Bb = np.meshgrid(av, bv, indexing="ij")
-    x, z, ok = cell(Aa, Bb)
-    H = G.shape[2]
-    ids = G[x, z, topy[x, z]]
-    img = cols[ids].astype(float) * (0.7 + 0.3 * (topy[x, z] - 62) / 25).clip(0.6, 1.25)[..., None]
-    img[~ok] = 255
+def cell(a, b):
+    x, z = L._grid(a, b)
+    return x, z
+
+
+def top_y(ctx, x, z):
+    col = ctx["G"][x, z]
+    nz = np.nonzero(col)[0]
+    return int(nz.max())
+
+
+# ------------------------------------------------------------------ checks
+def check_all_or_nothing():
+    ctx = world(GX0 + 60, GZ0, W, D)      # cuts off the south-west part of the site
+    before = ctx["G"].copy()
+    rep = L.build_naurunkatu1(ctx)
+    assert rep.get("notes") == ["outside this tile grid"], rep
+    assert (ctx["G"] == before).all()
+
+
+def check_tiles(ctx0):
+    ctx1, _ = run(GX0 - 13, GZ0 + 7, W + 13, D)
+    s0, s1 = np.array(ctx0["P"].states), np.array(ctx1["P"].states)
+    # grid 1 starts 13 blocks further west and 7 further south: the same world cells are
+    # grid 0 [:, 7:] and grid 1 [13:13 + W, :D - 7]
+    a = s0[ctx0["G"][:, 7:]]
+    b = s1[ctx1["G"][13:13 + W, :D - 7]]
+    diff = (a != b).sum()
+    assert diff == 0, f"{diff} blocks differ between two grid origins"
+
+
+def check_storeys(ctx):
+    G = ctx["G"]
+    nm = names(ctx)
+    for name, a0, a1, b0, b1, n, _ in L.SECTIONS:
+        # a roof cell in the middle of the section, away from roof boxes
+        ys = []
+        for fa in (0.3, 0.5, 0.7):
+            for fb in (0.3, 0.5, 0.7):
+                x, z = cell(a0 + (a1 - a0) * fa, b0 + (b1 - b0) * fb)
+                ys.append(top_y(ctx, x, z))
+        y = int(np.median(ys))
+        want = L.GB + L.LV[n]
+        assert want <= y <= want + 1, f"{name}: roof at {y}, want {want} ({n} storeys)"
+
+
+def check_gate(ctx):
+    G = ctx["G"]
+    nm = names(ctx)
+    for b in (2.0, 7.5, 13.0):
+        x, z = cell(36.6, b)
+        col = nm[G[x, z]]
+        assert all(c == "air" for c in col[L.GB + 1:L.GB + L.LV[2]]), f"gate not open at b {b}"
+        assert col[L.GB + L.LV[2]] != "air", "no slab over the gate passage"
+        assert col[L.GB] != "air"
+
+
+def standable(G, nm, x, z, y):
+    solid_below = nm[G[x, z, y - 1]] not in ("air", "light", "ladder")
+    free = nm[G[x, z, y]] in ("air", "light", "red_carpet") and nm[G[x, z, y + 1]] in ("air", "light")
+    return solid_below and free
+
+
+def walk(ctx, start, ylim, cells=None, maxn=400000):
+    """BFS over standing positions (x, z, y): 4-neighbour moves up or down at most one block."""
+    G = ctx["G"]
+    nm = names(ctx)
+    nm_ok = nm.copy()
+    nm_ok[[i for i, s in enumerate(ctx["P"].states) if "stairs" in s or "slab[type=bottom" in s]] = "stone"
+    seen = {start}
+    dq = deque([start])
+    while dq and len(seen) < maxn:
+        x, z, y = dq.popleft()
+        for dx, dz in L.NB4:
+            for dy in (0, 1, -1):
+                n = (x + dx, z + dz, y + dy)
+                if n in seen or not (ylim[0] <= n[2] <= ylim[1]):
+                    continue
+                if cells is not None and (n[0], n[1]) not in cells:
+                    continue
+                if dy == 1 and nm[G[x, z, y + 2]] not in ("air", "light"):
+                    continue                     # no headroom to step up
+                if standable(G, nm_ok, *n):
+                    seen.add(n)
+                    dq.append(n)
+    return seen
+
+
+def check_stairs(ctx, rep):
+    G = ctx["G"]
+    for s in rep["stairs"]:
+        a, b = s["lift"]
+        top = s["floors"]
+        # start: any standing cell on floor 1 next to the lift
+        x0, z0 = cell(a + 0.6, b + 0.5)
+        near = {(x0 + i, z0 + k) for i in range(-6, 7) for k in range(-6, 7)}
+        y1 = L.GB + 1
+        starts = [(x, z, y1) for x, z in near if standable(G, names(ctx), x, z, y1)]
+        assert starts, f"no floor around lift {s}"
+        seen = set()
+        for st in starts:
+            if st not in seen:
+                seen |= walk(ctx, st, (L.GB + 1, L.GB + L.LV[top] + 1), near)
+        ytop = L.GB + L.LV[top - 1] + 1
+        assert any(p[2] == ytop for p in seen), f"stair at lift {a, b}: top floor {top} not reached " \
+                                                f"(highest {max(p[2] for p in seen)}, want {ytop})"
+
+
+def check_flats(ctx, rep):
+    """On every floor most of the floor is reached through the doors from the stair halls, the gallery,
+    the entrances of the ground floor and the inner stairs of the maisonettes."""
+    G = ctx["G"]
+    nm = names(ctx)
+    gx, gz = np.meshgrid(np.arange(G.shape[0]), np.arange(G.shape[1]), indexing="ij")
+    A, B = L._local(gx, gz)
+    foot = L._in_poly(A, B, L.FOOT)
+    a0, a1, b0, b1 = L.BAND
+    band = (A >= a0) & (A < a1 + 0.3) & (B >= b0) & (B < b1) & ~foot
+    for f in range(1, 7):
+        y = L.GB + L.LV[f - 1] + 1
+        # floor cells under a ceiling (not the roofs of the lower parts)
+        cells = {(x, z) for x, z in zip(*np.nonzero(foot | band))
+                 if standable(G, nm, x, z, y) and (G[x, z, y + 2:y + 4] != 0).any()}
+        if not cells:
+            continue
+        starts = []
+        for s in rep["stairs"]:                      # the stair halls
+            if f <= s["floors"]:
+                x0, z0 = cell(s["lift"][0] + 0.6, s["lift"][1] + 0.5)
+                starts += [(x0 + i, z0 + k) for i in range(-4, 5) for k in range(-4, 5)]
+        for x, z in zip(*np.nonzero(foot)):
+            ladder = nm[G[x, z, y - 1]] == "ladder"   # top of an inner stair
+            outside = (f == 1 and (x, z) in cells and                                   # an entrance
+                       any(not foot[x + dx, z + dz] for dx, dz in L.NB4))
+            if ladder or outside:
+                starts += [(x + dx, z + dz) for dx, dz in L.NB4 + ((0, 0),)]
+        seen = set()
+        for c in starts:
+            if c in cells and (c[0], c[1], y) not in seen:
+                seen |= walk(ctx, (c[0], c[1], y), (y, y), cells)
+        share = len({(p[0], p[1]) for p in seen}) / len(cells)
+        print(f"  floor {f}: {share:.0%} of {len(cells)} floor cells reached")
+        assert share >= 0.85, f"floor {f}: only {share:.0%} of the floor reached"
+
+
+def check_furniture(ctx, rep):
+    """Beds in the bedrooms, a WC bowl (cauldron) in the bathrooms, counters in the kitchens."""
+    nm = names(ctx)
+    G = ctx["G"]
+    rooms = {}
+    for f, r in rep["rooms"].items():
+        for k, v in r.items():
+            rooms[k] = rooms.get(k, 0) + v
+    n = {k: int((nm[G] == k).sum()) for k in ("white_bed", "cauldron", "smooth_quartz", "spruce_slab")}
+    print("  furniture", n, "beds", rep["beds"], "bedrooms", rooms.get("AH"),
+          "bathrooms", sum(rooms.get(k, 0) for k in ("KPH", "WC", "WC/", "KHH")))
+    nb, withbed = rep["bedrooms"]
+    assert withbed >= 0.85 * nb, f"only {withbed} of {nb} bedrooms have a bed"
+    nw, withc = rep["bathrooms"]
+    assert withc >= 0.85 * nw, f"only {withc} of {nw} bathrooms have a WC"
+    assert n["smooth_quartz"] >= 2 * sum(rooms.get(k, 0) for k in ("KT", "K"))
+    assert rep.get("flat_stairs", 0) == 10, rep.get("flat_stairs")    # 10 maisonettes
+
+
+def check_streets(ctx):
+    """The courtyard and the yards meet the ground around them with steps of at most 1 block."""
+    G = ctx["G"]
+    yt = ctx["ytop"]
+    gx, gz = np.meshgrid(np.arange(G.shape[0]), np.arange(G.shape[1]), indexing="ij")
+    A, B = L._local(gx, gz)
+    foot = L._in_poly(A, B, L.FOOT)
+    court = L._in_poly(A, B, [tuple(p) for p in L.PLANS["court"]["poly"]]) & ~foot
+    ya0, ya1, yb0, yb1 = L.YARDS
+    yard = (A >= ya0) & (A < ya1) & (B >= yb0) & (B < yb1) & ~foot
+    a0, a1, b0, b1 = L.BAND
+    band = (A >= a0) & (A < a1 + 0.3) & (B >= b0) & (B < b1) & ~foot
+    m = court | yard
+    bad = 0
+    for x, z in zip(*np.nonzero(m)):
+        for dx, dz in L.NB4:
+            n = (x + dx, z + dz)
+            if foot[n] or m[n] or band[n]:
+                continue
+            if abs(int(yt[x, z]) - int(yt[n])) > 1:
+                bad += 1
+    assert bad == 0, f"{bad} steps over 1 block where the yards meet the ground around"
+
+
+# ------------------------------------------------------------------ compare image
+def _sample(px=10, amin=-4.0, amax=70.0, bmin=-4.0, bmax=56.0):
+    aa = amax - (np.arange(int((amax - amin) * px)) + 0.5) / px
+    bb = bmin + (np.arange(int((bmax - bmin) * px)) + 0.5) / px
+    Am, Bm = np.meshgrid(aa, bb, indexing="ij")
+    e = L._O[0] + Am * L._U[0] + Bm * L._V[0]
+    n = L._O[1] + Am * L._U[1] + Bm * L._V[1]
+    return np.floor(e - C.E0).astype(int), np.floor(C.N0 - n).astype(int)
+
+
+def colours(ctx):
+    cols = np.array([block_rgb(s) for s in ctx["P"].states], np.float32)
+    over = {"white_concrete": (60, 60, 60), "glass": (70, 160, 230), "white_bed": (220, 40, 40),
+            "light": None, "deepslate_bricks": (20, 20, 20), "diorite": (20, 20, 20), "stone_bricks": (20, 20, 20),
+            "smooth_quartz": (150, 110, 200), "iron_block": (120, 120, 140), "cauldron": (40, 90, 200),
+            "spruce_slab": (150, 90, 40), "red_carpet": (230, 150, 150), "iron_bars": (40, 40, 40),
+            "smooth_stone_slab": (150, 150, 150), "stone_brick_stairs": (200, 120, 0), "ladder": (200, 120, 0)}
+    for i, s in enumerate(ctx["P"].states):
+        nm = s.split(":")[-1].split("[")[0]
+        if nm in over and over[nm] is not None:
+            cols[i] = over[nm]
+    return cols
+
+
+def plan_slice(ctx, f, px=10):
+    X, Z = _sample(px)
+    G = ctx["G"]
+    cols = colours(ctx)
+    ys = L.GB + L.LV[f - 1]
+    up, fl = G[X, Z, ys + 1], G[X, Z, ys]
+    lightid = [i for i, s in enumerate(ctx["P"].states) if s.startswith("minecraft:light[")]
+    up = np.where(np.isin(up, lightid), 0, up)
+    img = np.where((up == 0)[..., None], 0.5 * cols[fl] + 0.5 * 255, cols[up])
+    img[(up == 0) & (fl == 0)] = 255
     return Image.fromarray(img.clip(0, 255).astype(np.uint8))
 
 
-ALPHA = None
-SEE_THROUGH = {"air": 0.0, "light": 0.0, "glass": 0.8, "iron_bars": 0.4, "chain": 0.3, "spruce_fence": 0.5,
-               "andesite_wall": 0.5, "lantern": 0.6}
+def elevation(ctx, px=10):
+    """Model seen from Naurunkatu (looking along +b), a falling to the right like the brochure."""
+    G = ctx["G"]
+    cols = np.array([block_rgb(s) for s in ctx["P"].states], np.float32)
+    for i, s in enumerate(ctx["P"].states):
+        if "glass" in s:
+            cols[i] = (110, 150, 170)
+        if s.startswith("minecraft:light["):
+            cols[i] = 0
+    aa = 70 - (np.arange(73 * px) + 0.5) / px
+    yy = L.GB + 26 - (np.arange(27 * px) + 0.5) / px
+    img = np.full((len(yy), len(aa), 3), 255, np.float32)
+    done = np.zeros((len(yy), len(aa)), bool)
+    lightid = np.array([s.startswith("minecraft:light[") for s in ctx["P"].states])
+    for b in np.arange(-3.0, 30.0, 0.25):
+        e = L._O[0] + aa * L._U[0] + b * L._V[0]
+        n = L._O[1] + aa * L._U[1] + b * L._V[1]
+        X = np.floor(e - C.E0).astype(int)
+        Z = np.floor(C.N0 - n).astype(int)
+        Y = np.floor(yy).astype(int)
+        ids = G[X[None, :], Z[None, :], Y[:, None]]
+        hit = (ids != 0) & ~lightid[ids] & ~done
+        shade = 1.0 - 0.35 * min(max(b, 0) / 20, 1)
+        img[hit] = cols[ids[hit]] * shade
+        done |= hit
+    return Image.fromarray(img.clip(0, 255).astype(np.uint8))
 
 
-def set_alpha(states):
-    global ALPHA
-    ALPHA = np.array([SEE_THROUGH.get(s.split(":")[-1].split("[")[0], 1.0) for s in states])
-
-
-def elevation(G, cols, view, s=8, y0=63, y1=90, depth=30):
-    """Orthographic elevation. view = (axis, start, step_sign, t0, t1, flip):
-    march along `axis` (a or b) from `start` in direction step_sign, t along the other axis."""
-    axis, start, sgn, t0, t1, flip = view
-    cell = local_sampler(G)
-    tv = np.arange(t0, t1, 1 / s)
-    if flip:
-        tv = tv[::-1]
-    ny = y1 - y0
-    out = np.zeros((ny, len(tv), 3), float)
-    remain = np.ones((ny, len(tv)))
-    last = np.full((ny, len(tv)), -1, np.int64)
-    ys = np.arange(y1 - 1, y0 - 1, -1)
-    for step in np.arange(0, depth, 0.06):
-        d = start + sgn * step
-        a, b = (np.full_like(tv, d), tv) if axis == "a" else (tv, np.full_like(tv, d))
-        x, z, ok = cell(a, b)
-        ids = G[x[None, :], z[None, :], ys[:, None]]                  # [y, t]
-        key = (x * 100000 + z)[None, :] * 512 + ys[:, None]
-        new = ok[None, :] & (ALPHA[ids] > 0) & (remain > 0.02) & (key != last)
-        if new.any():
-            al = ALPHA[ids] * new
-            c = cols[ids].astype(float) * max(0.6, 1 - step * 0.012)
-            out += (remain * al)[..., None] * c
-            remain *= 1 - al
-            last = np.where(new, key, last)
-    out += remain[..., None] * 235
-    img = Image.fromarray(out.clip(0, 255).astype(np.uint8)).resize((len(tv), ny * s), Image.NEAREST)
-    return img
-
-
-def section(G, cols, axis, at, t0, t1, s=8, y0=62, y1=90):
-    cell = local_sampler(G)
-    tv = np.arange(t0, t1, 1 / s)
-    a, b = (np.full_like(tv, at), tv) if axis == "a" else (tv, np.full_like(tv, at))
-    x, z, ok = cell(a, b)
-    out = np.zeros((y1 - y0, len(tv), 3), np.uint8)
-    for yi, y in enumerate(range(y1 - 1, y0 - 1, -1)):
-        c = cols[G[x, z, y]].copy()
-        c[ALPHA[G[x, z, y]] == 0] = (225, 235, 245)
-        c[~ok] = 255
-        out[yi] = c
-    return Image.fromarray(out).resize((len(tv), (y1 - y0) * s), Image.NEAREST)
-
-
-def perspective(G, cols, cam, target, fov, w=640, h=400, maxd=220.0):
-    """Pinhole camera in the building frame (a, b, metres above GB); voxel DDA with face shading."""
-    nx, nz, ny = G.shape
-
-    def to_grid(a, b, yr):
-        e = L._O[0] + a * L._U[0] + b * L._V[0]
-        n = L._O[1] + a * L._U[1] + b * L._V[1]
-        return np.array([e - C.E0, L.GB + 1 + yr, C.N0 - n])      # (x, y, z) continuous
-    o = to_grid(*cam)
-    f = to_grid(*target) - o
-    f /= np.linalg.norm(f)
-    r = np.cross(f, [0, 1, 0]); r /= np.linalg.norm(r)
-    u = np.cross(r, f)
-    t = np.tan(np.radians(fov) / 2)
-    px, py = np.meshgrid((np.arange(w) + 0.5) / w * 2 - 1, 1 - (np.arange(h) + 0.5) / h * 2)
-    d = f[None, None] + px[..., None] * t * r + py[..., None] * t * (h / w) * u
-    d = (d / np.linalg.norm(d, axis=-1, keepdims=True)).reshape(-1, 3)
-    N = len(d)
-    pos = np.floor(o).astype(np.int64)[None].repeat(N, 0)
-    step = np.where(d >= 0, 1, -1)
-    with np.errstate(divide="ignore"):
-        inv = np.where(d != 0, 1 / np.abs(d), 1e30)
-    nxt = np.where(d >= 0, pos + 1 - o, o - pos) * inv
-    out = np.zeros((N, 3)); remain = np.ones(N); face = np.zeros(N, int); dist = np.zeros(N)
-    active = np.ones(N, bool)
-    dims = np.array([nx, ny, nz])
-    for _ in range(int(maxd * 2)):
-        idx = np.nonzero(active)[0]
-        if not len(idx):
-            break
-        p = pos[idx]
-        ins = np.all((p >= 0) & (p < dims), axis=1)
-        ids = np.zeros(len(idx), np.int64)
-        q = p[ins]
-        ids[ins] = G[q[:, 0], q[:, 2], q[:, 1]]
-        al = ALPHA[ids] * ins
-        hit = al > 0
-        if hit.any():
-            hi = idx[hit]
-            shade = np.array([0.80, 1.0, 0.65])[face[hi]] * np.clip(1 - dist[hi] / 400, 0.6, 1)
-            out[hi] += (remain[hi] * al[hit] * shade)[:, None] * cols[ids[hit]]
-            remain[hi] *= 1 - al[hit]
-        ax = np.argmin(nxt[idx], axis=1)
-        rows = np.arange(len(idx))
-        dist[idx] = nxt[idx][rows, ax]
-        pos[idx, ax] += step[idx, ax]
-        nxt[idx, ax] += inv[idx, ax]
-        face[idx] = ax
-        active[idx] = (remain[idx] > 0.03) & (dist[idx] < maxd)
-    sky = np.array([200, 220, 240]) * (0.85 + 0.15 * np.clip(d[:, 1], 0, 1))[:, None]
-    out += remain[:, None] * sky
-    return Image.fromarray(out.reshape(h, w, 3).clip(0, 255).astype(np.uint8))
-
-
-def floor_slice(G, cols, y, s=5):
-    """Horizontal cut at world y, in the building frame (a up, b right)."""
-    cell = local_sampler(G)
-    av = np.arange(70, -6, -1 / s)
-    bv = np.arange(-6, 58, 1 / s)
-    Aa, Bb = np.meshgrid(av, bv, indexing="ij")
-    x, z, ok = cell(Aa, Bb)
-    ids = G[x, z, y]
-    img = cols[ids].copy()
-    img[ALPHA[ids] == 0] = (250, 250, 250)
-    below = G[x, z, y - 1]
-    img[(ALPHA[ids] == 0) & (ALPHA[below] > 0)] = (cols[below[(ALPHA[ids] == 0) & (ALPHA[below] > 0)]] * 0.35 + 165).astype(np.uint8)
-    img[~ok] = 255
-    return Image.fromarray(img)
-
-
-def label(img, text):
-    out = Image.new("RGB", (img.width, img.height + 18), "white")
-    out.paste(img, (0, 18))
-    ImageDraw.Draw(out).text((4, 3), text, fill=(0, 0, 0))
-    return out
-
-
-def stack(imgs, gap=8):
-    W = max(i.width for i in imgs)
-    out = Image.new("RGB", (W, sum(i.height + gap for i in imgs)), "white")
-    y = 0
-    for i in imgs:
-        out.paste(i, (0, y))
-        y += i.height + gap
-    return out
-
-
-def render_all(G, states, tag=""):
-    cols = np.array([rgb_of(s) for s in states], np.uint8)
-    set_alpha(states)
-    top, topy = top_view(G, cols)
-    plan = plan_view(G, cols, topy)
-    plan = plan.resize((int(plan.width * top.height / plan.height), top.height), Image.NEAREST)
-    sheet = Image.new("RGB", (top.width + plan.width + 10, top.height), "white")
-    sheet.paste(top, (0, 0))
-    sheet.paste(plan, (top.width + 10, 0))
-    label(sheet, "top: north up (left) | building frame, a = along Naurunkatu up, b = along Melkinlaituri "
-          "right (right)").save(C.WORK / f"naurunkatu1_top{tag}.png")
-    views = [
-        (("a", -8, 1, -2, 54, False), 26, "Melkinlaituri facade (from the south-east; left = Naurunkatu corner)"),
-        (("b", -8, 1, -2, 69, True), 26, "Naurunkatu facade (from the south-west; left = Tongankuja end)"),
-        (("a", 70, -1, -2, 42, True), 22, "Tongankuja side (from the north-west; left = north-east)"),
-        (("a", 30, -1, 13, 54, True), 16, "courtyard -> Melkinlaituri wing, trees left out (left = north-east)"),
-        (("b", 30, -1, 13, 68, False), 16, "courtyard -> Naurunkatu wing and Tongankuja wing (left = Melkinlaituri wing)"),
-    ]
-    stack([label(elevation(G, cols, v, depth=dp), t) for v, dp, t in views]).save(
-        C.WORK / f"naurunkatu1_side{tag}.png")
-    sl = [floor_slice(G, cols, L.GB + 1), floor_slice(G, cols, L.GB + 9)]
-    sheet = Image.new("RGB", (sl[0].width * 2 + 10, sl[0].height), "white")
-    sheet.paste(sl[0], (0, 0)); sheet.paste(sl[1], (sl[0].width + 10, 0))
-    label(sheet, f"floor plans (building frame, a up, b right): ground floor y={L.GB + 1} | 3rd floor y={L.GB + 9}"
-          ).save(C.WORK / f"naurunkatu1_floors{tag}.png")
-    cams = [
-        ((21.0, 44.0, 1.6), (50.0, 23.0, 7.0), 72, "courtyard, looking north-west, trees hidden (compare: listing photo 'pihalta')"),
-        ((-22.0, 50.0, 1.6), (0.0, 30.0, 10.0), 62, "Melkinlaituri, looking up at stairwell A (balconies)"),
-        ((50.0, -17.0, 1.6), (52.0, 0.0, 11.0), 62, "Naurunkatu, looking up (compare: listing photo 'naurunkadulta')"),
-        ((-75.0, -35.0, 55.0), (30.0, 25.0, 5.0), 48, "aerial from the south-east over the sea (compare: brochure render)"),
-    ]
-    global ALPHA
-    keep = ALPHA.copy()
-    imgs = []
-    for i, c in enumerate(cams):
-        if i == 0:
-            ALPHA = np.where([("leaves" in st or "_log" in st) for st in states], 0.0, keep)
-        imgs.append(label(perspective(G, cols, *c[:3]), c[3]))
-        ALPHA = keep
-    stack(imgs).save(C.WORK / f"naurunkatu1_views{tag}.png")
-    secs = [
-        (("b", 40.3, -6, 62), "section b = 40.3 through stairwell A (Melkinlaituri wing, courtyard, bump)"),
-        (("a", 48.3, -6, 30), "section a = 48.3 through stairwell C (Naurunkatu wing)"),
-        (("a", 57.0, -6, 42), "section a = 57 through the Tongankuja wing maisonettes (left: Naurunkatu)"),
-        (("a", 36.5, -6, 30), "section a = 36.5 through the gate passage"),
-    ]
-    stack([label(section(G, cols, *v), t) for v, t in secs]).save(C.WORK / f"naurunkatu1_section{tag}.png")
+def compare_image(ctx, path):
+    src = HERE / "sources"
+    tiles = []
+    for f in (1, 3, 6):
+        pl = Image.open(src / f"plan_f{f}.png").convert("RGB")
+        mo = plan_slice(ctx, f).resize(pl.size, Image.NEAREST)
+        tiles.append((f"floor {f}: brochure plan (page {14 + f}, 1:400)", pl, f"floor {f}: model, y {L.GB + L.LV[f - 1] + 1}", mo))
+    el = Image.open(src / "elev_naurunkatu.png").convert("RGB")
+    me = elevation(ctx).resize(el.size, Image.NEAREST)
+    pad, head = 10, 18
+    w = max(t[1].width + t[3].width for t in tiles) + 3 * pad
+    h = sum(max(t[1].height, t[3].height) + head + pad for t in tiles) + 2 * (el.height + head + pad) + pad
+    out = Image.new("RGB", (w, h), "white")
+    dr = ImageDraw.Draw(out)
+    y = pad
+    for t1, a, t2, b in tiles:
+        dr.text((pad, y), t1, fill=(0, 0, 0))
+        dr.text((2 * pad + a.width, y), t2, fill=(0, 0, 0))
+        out.paste(a, (pad, y + head))
+        out.paste(b, (2 * pad + a.width, y + head))
+        y += max(a.height, b.height) + head + pad
+    dr.text((pad, y), "Naurunkatu elevation: brochure (page 9, 1:600)", fill=(0, 0, 0))
+    out.paste(el, (pad, y + head))
+    y += el.height + head + pad
+    dr.text((pad, y), "Naurunkatu elevation: model (same scale, 1 block = 1 m)", fill=(0, 0, 0))
+    out.paste(me, (pad, y + head))
+    out.save(path)
 
 
 def main():
-    t = time.time()
-    if "--cached" in sys.argv:
-        G, states = run_cached()
-    else:
-        G, states = run_tile(hook="--no-hook" not in sys.argv)
-    render_all(G, states, "_generic" if "--no-hook" in sys.argv else "")
-    print(f"done {time.time() - t:.0f}s")
+    ctx, rep = run()
+    print("report:", {k: v for k, v in rep.items() if k not in ("palette_new", "rooms")})
+    if "--images" in sys.argv:
+        compare_image(ctx, HERE / "compare_plans.png")
+        print("wrote", HERE / "compare_plans.png")
+    failed = []
+    for name, fn in [("all or nothing", check_all_or_nothing), ("tiles", lambda: check_tiles(ctx)),
+                     ("storeys", lambda: check_storeys(ctx)), ("gate", lambda: check_gate(ctx)),
+                     ("stairs", lambda: check_stairs(ctx, rep)), ("flats", lambda: check_flats(ctx, rep)),
+                     ("furniture", lambda: check_furniture(ctx, rep)), ("streets", lambda: check_streets(ctx))]:
+        try:
+            fn()
+            print("ok", name)
+        except AssertionError as e:
+            failed.append(name)
+            print("FAIL", name, e)
+        C.set_grid(GX0, GZ0)
+    sys.exit(1 if failed else 0)
 
 
 if __name__ == "__main__":

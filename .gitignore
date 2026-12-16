@@ -11,3 +11,6 @@ __pycache__/
 
 # local server settings (copy server.env.example)
 /server.env
+
+# brochure / third-party crops used while modelling stay local
+features/*/sources/
