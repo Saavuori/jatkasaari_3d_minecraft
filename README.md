@@ -130,6 +130,7 @@ python -m venv .venv
 .venv/Scripts/python scripts/build.py              # every tile -> out/region/*.mca
 .venv/Scripts/python scripts/build.py --changed    # later: only tiles whose code, data or features changed
 .venv/Scripts/python scripts/render_view.py 0 1050 1000 1900 view.png   # 3D picture of a box (x0 z0 x1 z1)
+.venv/Scripts/python scripts/export_web.py         # world files for the 3D view on the project page (docs/)
 ```
 
 Pictures for checking the build are written to `data/work/`:

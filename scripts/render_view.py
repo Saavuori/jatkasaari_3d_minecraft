@@ -30,7 +30,8 @@ def load(x0, z0, x1, z1, y0, y1):
             p = C.OUT / "region" / f"r.{rx}.{rz}.mca"
             if not p.exists():
                 continue
-            for cx, cz, secs in R.read_chunks(p):
+            want = lambda cx, cz: not (cx * 16 + 16 <= x0 or cx * 16 >= x1 or cz * 16 + 16 <= z0 or cz * 16 >= z1)
+            for cx, cz, secs in R.read_chunks(p, want):
                 bx, bz = cx * 16, cz * 16
                 if bx + 16 <= x0 or bx >= x1 or bz + 16 <= z0 or bz >= z1:
                     continue

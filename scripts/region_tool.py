@@ -34,10 +34,15 @@ def _unpack(longs, bits, n=4096):
     return out.astype(np.int64)
 
 
-def read_chunks(path):
-    """Yield (cx, cz, {section_y: (names list, ids[4096] indexed y*256 + z*16 + x)})."""
+def read_chunks(path, want=None):
+    """Yield (cx, cz, {section_y: (names list, ids[4096] indexed y*256 + z*16 + x)}).
+
+    want(cx, cz) -> bool, if given, skips other chunks before they are unpacked (cx, cz from the file name)."""
     data = Path(path).read_bytes()
+    rx, rz = (int(v) for v in Path(path).name.split(".")[1:3])
     for i in range(1024):
+        if want is not None and not want(rx * 32 + i % 32, rz * 32 + i // 32):
+            continue
         loc = struct.unpack(">I", data[i * 4:i * 4 + 4])[0]
         off, cnt = loc >> 8, loc & 0xFF
         if not off:

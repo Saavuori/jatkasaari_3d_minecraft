@@ -225,10 +225,10 @@
 </section>
 
 <section id="explore" class="wrap">
-  <p class="kicker">Live 3D · Jätkäsaari and Länsisatama</p>
+  <p class="kicker">Live 3D · the whole map</p>
   <h2>Fly over it in your browser.</h2>
-  <p class="intro">These are the actual blocks of the world, about three million of them, loaded straight into this page.
-    Drag to move, right-drag to turn, scroll to zoom.</p>
+  <p class="intro">These are the actual blocks of the world, the whole 4.6 × 3.8 km of it. Full detail loads around
+    wherever you look; farther away you see the city at 4 m. Drag to move, right-drag to turn, scroll to zoom.</p>
   <div class="viewer" id="viewer">
     <div class="vstatus" id="vstatus">Loading the 3D view…</div>
     <div class="help">drag: move · right-drag: turn · scroll: zoom</div>
@@ -242,6 +242,12 @@
     <button data-go="1290 66 845">L3 Makasiini</button>
     <button data-go="1000 66 1170">Kuplahalli &amp; Bunkkeri</button>
     <button data-go="740 70 1750">Victoria I</button>
+    <button data-go="2960 70 -480 420">Senate Square</button>
+    <button data-go="3000 64 -236 360">Market Square</button>
+    <button data-go="3380 64 -300 380">Katajanokka</button>
+    <button data-go="2350 70 -640 420">Railway station</button>
+    <button data-go="3270 70 820 450">Kaivopuisto</button>
+    <button data-go="2300 64 400 3600">Whole map</button>
   </div>
 </section>
 
@@ -313,7 +319,7 @@
       <img src="site/skywheel.webp" width="1000" height="601" loading="lazy" alt="SkyWheel Helsinki and Allas Sea Pool">
       <h3>SkyWheel &amp; Allas <span class="status standing">standing</span></h3>
       <p>The Ferris wheel and the sea pool in Katajanokka.</p>
-      <button class="tp" data-tp="3280 64 -180">tp 3280 64 -180</button>
+      <button class="show3d" data-go="3280 64 -180">Show in 3D</button><button class="tp" data-tp="3280 64 -180">tp 3280 64 -180</button>
     </article>
   </div>
 </section>
@@ -410,7 +416,7 @@
   new IntersectionObserver((es, io) => {
     if (!es.some(e => e.isIntersecting)) return;
     io.disconnect();
-    startViewer(el, { url: 'site/world.bin.gz', status: t => st.textContent = t })
+    startViewer(el, { base: 'site/world/', status: t => st.textContent = t })
       .then(v => viewer = v)
       .catch(e => st.textContent = 'The 3D view could not start: ' + e.message);
   }, { rootMargin: '600px' }).observe(el);
