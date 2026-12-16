@@ -10,14 +10,30 @@ Copies plugins/CoreProtect/database.duckdb and its .wal from the NAS into data/w
 (the live files are never opened) and counts co_block rows whose wid is the world's id in co_world.
 Exit code 1 if players changed blocks there.
 """
+import os
 import subprocess
 import sys
+from pathlib import Path
 
 import duckdb
 
 import config as C
 
-DB = "/volume2/docker/minecraft-java/data/plugins/CoreProtect/database.duckdb"
+def _server_env():
+    """MC_SSH / MC_DATA from the environment (deploy.sh exports them) or from ../server.env."""
+    env = {}
+    f = Path(__file__).resolve().parent.parent / "server.env"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            line = line.split("#", 1)[0].strip()
+            if "=" in line:
+                k, v = line.split("=", 1)
+                env[k.strip()] = v.strip().strip("'\"")
+    return {k: os.environ.get(k, env.get(k, "")) for k in ("MC_SSH", "MC_DATA")}
+
+
+SERVER = _server_env()
+DB = f"{SERVER['MC_DATA']}/plugins/CoreProtect/database.duckdb"
 
 
 def fetch():
@@ -26,7 +42,8 @@ def fetch():
     for suffix in ("", ".wal"):
         dst = d / f"database.duckdb{suffix}"
         with open(dst, "wb") as fh:
-            r = subprocess.run(["ssh", "nas", f"cat {DB}{suffix} 2>/dev/null || true"], stdout=fh,
+            cmd = f"cat {DB}{suffix} 2>/dev/null || true"
+            r = subprocess.run(["ssh", SERVER["MC_SSH"], cmd] if SERVER["MC_SSH"] else ["sh", "-c", cmd], stdout=fh,
                                stderr=subprocess.DEVNULL)
         if r.returncode:
             sys.exit(f"copy failed: {DB}{suffix}")

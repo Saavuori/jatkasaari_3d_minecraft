@@ -1,17 +1,17 @@
 #!/bin/sh
-# Deploy the generated regions to the NAS server as world "jatkasaari" (Jätkäsaari + city centre, creative).
-# Run from the PC (Git Bash) in the repo folder (C:\projects\Minecraft\jatkasaari_3d_minecraft):
+# Deploy the generated regions to a Paper server as a Multiverse world (default "jatkasaari", creative).
+# Server settings come from server.env (copy server.env.example). Run from the repo folder (Git Bash on Windows):
 #   sh deploy.sh --changed      copy only the region files that differ from the last deploy (usual)
 #   sh deploy.sh --dry-run      list what --changed would copy, change nothing
 #   sh deploy.sh                replace every region file (after a box change, or to start clean)
 #   sh deploy.sh after-chunky   when 'chunky progress' says done (re-renders what was replaced on BlueMap)
 # It refuses if a player is in the world or CoreProtect logged player block changes in the regions it
-# would replace since the last deploy (FORCE=1 overrides the latter). Never point NAME at "helsinki".
-# Never point NAME at "helsinki".
+# would replace since the last deploy (FORCE=1 overrides the latter).
 set -eu
-NAME=jatkasaari
-ALIAS=Jatkasaari
-BASE=/volume2/docker/minecraft-java/data
+. ./server.sh
+NAME=$WORLD_NAME
+ALIAS=$WORLD_ALIAS
+BASE=$MC_DATA
 DIM=$BASE/world/dimensions/minecraft/$NAME
 SPAWN="829,72,979"           # Hyväntoivonpuisto (the pilot's spawn), x,y,z
 # data box in world blocks (config.py BOX_X0..BOX_X1, BOX_Z0..BOX_Z1)
@@ -22,13 +22,11 @@ MODE=full
 case "${1:-}" in --changed) MODE=changed;; --dry-run) MODE=dry;; esac
 plan() { (cd scripts && ../$PY deploy_plan.py "$@"); }
 
-case "$NAME" in helsinki) echo "refusing to overwrite $NAME"; exit 1;; esac
-
-rc() { ssh nas "docker exec mc-java rcon-cli -- $(printf '%s' "$*" | sed "s/'/'\\\\''/g; s/^/'/; s/\$/'/")" 2>/dev/null; }
+case "$NAME" in helsinki|world) echo "refusing to overwrite $NAME"; exit 1;; esac
 
 if [ "${1:-}" = after-chunky ]; then
   rc "chunky progress"
-  ssh nas "docker exec -u 1000 mc-java sed -i 's/^force-load-existing-chunks: true/force-load-existing-chunks: false/' /data/plugins/Chunky/config.yml" 2>/dev/null
+  host "docker exec -u $MC_UID $MC_CONTAINER sed -i 's/^force-load-existing-chunks: true/force-load-existing-chunks: false/' /data/plugins/Chunky/config.yml" 2>/dev/null
   rc "chunky reload"
   echo "Chunky force-load-existing-chunks is back to false"
   if [ -s "out/last_changed_$NAME" ]; then
@@ -43,7 +41,7 @@ if [ "${1:-}" = after-chunky ]; then
 fi
 
 if [ "$MODE" != full ]; then
-  if ! ssh nas "test -d $DIM" 2>/dev/null; then
+  if ! host "test -d $DIM" 2>/dev/null; then
     echo "$NAME does not exist on the server yet: run a full deploy (sh deploy.sh)"; exit 1
   fi
   CHANGED=$(plan changed $NAME)
@@ -57,7 +55,7 @@ else
 fi
 
 echo "== safety checks"
-if ssh nas "test -d $DIM" 2>/dev/null; then
+if host "test -d $DIM" 2>/dev/null; then
   who=$(rc "mv who $NAME" | sed 's/\x1b\[[0-9;]*m//g')
   echo "$who"
   if ! printf '%s' "$who" | grep -q "$ALIAS: empty"; then
@@ -72,7 +70,7 @@ fi
 online=$(rc "list" | sed 's/\x1b\[[0-9;]*m//g')
 echo "$online"
 
-if ! ssh nas "test -d $DIM" 2>/dev/null; then
+if ! host "test -d $DIM" 2>/dev/null; then
   echo "== creating world $NAME (void flat)"
   rc "mv create $NAME normal --world-type flat --no-structures --no-adjust-spawn --force-spawn-position $SPAWN:0:0 --generator-settings {\"layers\":[{\"block\":\"minecraft:air\",\"height\":1}],\"biome\":\"minecraft:plains\"}"
   sleep 5
@@ -84,20 +82,20 @@ sleep 5
 
 echo "== copying regions ($MODE)"
 if [ "$MODE" = full ]; then
-  ssh nas "mkdir -p $DIM/region && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
+  host "mkdir -p $DIM/region && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
 else      # entities and POIs only of the replaced regions (the rest keep theirs)
-  ssh nas "cd $DIM && for r in $CHANGED; do rm -f entities/\$r poi/\$r; done" 2>/dev/null
+  host "cd $DIM && for r in $CHANGED; do rm -f entities/\$r poi/\$r; done" 2>/dev/null
 fi
 n=0
 for r in $CHANGED; do
-  ssh nas "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "out/region/$r" 2>/dev/null
+  host "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "out/region/$r" 2>/dev/null
   n=$((n + 1))
 done
 echo "   $n region files"
 if [ "$MODE" = full ]; then plan record-all $NAME; rm -f "out/last_changed_$NAME"
 else plan record $NAME $CHANGED; echo $CHANGED > "out/last_changed_$NAME"; fi
 date +%s > "out/last_deploy_$NAME"     # CoreProtect changes before this moment are replaced by this deploy
-ssh nas "docker exec -u 0 mc-java chown -R 1000:1000 /data/world/dimensions/minecraft/$NAME" 2>/dev/null
+host "docker exec -u 0 $MC_CONTAINER chown -R $MC_UID:$MC_UID /data/world/dimensions/minecraft/$NAME" 2>/dev/null
 
 echo "== loading and configuring"
 rc "mv load $NAME"
@@ -128,7 +126,7 @@ echo "== park animals (the deploy deleted all entities)"
 sh summon_animals.sh || echo "summoning the park animals failed (re-run: sh summon_animals.sh)"
 
 echo "== BlueMap"
-ssh nas "cat > $BASE/plugins/BlueMap/maps/$NAME.conf && docker exec -u 0 mc-java chown 1000:1000 /data/plugins/BlueMap/maps/$NAME.conf" 2>/dev/null <<EOF
+host "cat > $BASE/plugins/BlueMap/maps/$NAME.conf && docker exec -u 0 $MC_CONTAINER chown $MC_UID:$MC_UID /data/plugins/BlueMap/maps/$NAME.conf" 2>/dev/null <<EOF
 world: "world"
 dimension: "minecraft:$NAME"
 name: "Jätkäsaari and city centre"
@@ -164,7 +162,7 @@ EOF
 rc "bluemap reload"
 
 echo "== pre-loading with Chunky (upgrades the 1.21 chunks to the server version)"
-ssh nas "docker exec -u 1000 mc-java sed -i 's/^force-load-existing-chunks: false/force-load-existing-chunks: true/' /data/plugins/Chunky/config.yml" 2>/dev/null
+host "docker exec -u $MC_UID $MC_CONTAINER sed -i 's/^force-load-existing-chunks: false/force-load-existing-chunks: true/' /data/plugins/Chunky/config.yml" 2>/dev/null
 rc "chunky reload"
 rc "chunky world $NAME"
 rc "chunky corners $CORNERS"            # full: the whole box; --changed: around the replaced regions

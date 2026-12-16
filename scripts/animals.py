@@ -4,12 +4,14 @@
 
 Spots come from the city park register (data/raw/park/) and the last build (data/work/grid.npy, out/palette.json):
   - rabbits on the lawns and meadows: Jätkäsaari's feral rabbits come in mixed colours
-  - dogs (tame wolves owned by Sakke907, sitting, with collars) in the two fenced dog parks
+  - dogs (tame wolves owned by the player in server.env DOG_OWNER_UUID, sitting, with collars) in the two
+    fenced dog parks; without an owner there are no dogs (wild wolves would hunt the rabbits)
   - bees over the perennial and shrub beds
 No foxes, cats or untamed wolves: they would hunt the rabbits. Every animal is tagged "park_animal" and persistent.
 deploy.sh runs this and summons the list (forceloading each spot first).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -22,7 +24,18 @@ import config as C  # noqa: E402
 from config import RAW, to_mc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OWNER = "[I;-473575018,1798393011,-1563694941,-811322441]"     # Sakke907
+def _dog_owner():
+    """DOG_OWNER_UUID from the environment or ../server.env (an int-array UUID); empty = wild wolves."""
+    v = os.environ.get("DOG_OWNER_UUID")
+    f = Path(__file__).resolve().parent.parent / "server.env"
+    if v is None and f.exists():
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if line.strip().startswith("DOG_OWNER_UUID="):
+                v = line.split("=", 1)[1].split("#", 1)[0].strip().strip("'\"")
+    return v or None
+
+
+OWNER = _dog_owner()
 COUNTS = dict(rabbit=16, dog=6, bee=10)
 MIN_GAP = 6
 
@@ -78,6 +91,8 @@ def main():
             if kind == "rabbit":
                 nbt = f'{{RabbitType:{int(rng.choice([0, 0, 1, 2, 3, 3, 4, 5]))},PersistenceRequired:1b,Tags:["park_animal"]}}'
                 cmd = f"summon minecraft:rabbit {wx}.5 {y} {wz}.5 {nbt}"
+            elif kind == "dog" and OWNER is None:
+                continue
             elif kind == "dog":
                 var = rng.choice(["pale", "woods", "ashen", "black", "chestnut", "rusty", "spotted", "striped", "snowy"])
                 nbt = (f'{{Owner:{OWNER},Sitting:1b,CollarColor:{int(rng.integers(0, 16))}b,variant:"minecraft:{var}",'

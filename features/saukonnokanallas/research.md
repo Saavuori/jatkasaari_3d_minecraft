@@ -5,7 +5,7 @@
   drawing VIO6485/1, Ramboll, 28.10.2025, scale 1:500. It is a vector PDF and keeps the CAD layers as optional content.
   It is the only source. Sections A–A, B–B and C–C and the spot heights are on the same sheet.
 - `extract_plan.py` traces the PDF into `plan_data.json` (world coordinates). Run it with any Python that has PyMuPDF.
-  It was run with the helsinki-mc venv, `-I`, for reading the PDF only.
+  It needs PyMuPDF (not in requirements.txt), only for reading the PDF.
 - The 2026 orthophoto (in review.png) shows a building site, so nothing of the plan exists yet to check against.
 - `data/raw/future/research.md` says only: "Saukonnokka small-boat harbour basin: in design; not dug".
 

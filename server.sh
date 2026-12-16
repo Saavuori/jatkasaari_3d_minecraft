@@ -1,0 +1,13 @@
+# Sourced by deploy.sh, summon_animals.sh and spotcheck.sh: server settings and the two ways to reach the server.
+# Settings come from server.env (copy server.env.example); see README "Run it on your own server".
+[ -f server.env ] || { echo "server.env missing: copy server.env.example to server.env and edit it"; exit 1; }
+. ./server.env
+MC_SSH=${MC_SSH:-}; MC_CONTAINER=${MC_CONTAINER:-mc-java}; MC_UID=${MC_UID:-1000}
+WORLD_NAME=${WORLD_NAME:-jatkasaari}; WORLD_ALIAS=${WORLD_ALIAS:-Jatkasaari}; DOG_OWNER_UUID=${DOG_OWNER_UUID:-}
+export MC_SSH MC_CONTAINER MC_DATA MC_UID WORLD_NAME WORLD_ALIAS DOG_OWNER_UUID
+# host CMD: run a shell command on the server machine (stdin is passed through, for copying files)
+host() { if [ -n "$MC_SSH" ]; then ssh "$MC_SSH" "$1"; else sh -c "$1"; fi; }
+# host_n CMD: the same without reading stdin (safe inside 'while read' loops)
+host_n() { if [ -n "$MC_SSH" ]; then ssh -n "$MC_SSH" "$1"; else sh -c "$1" </dev/null; fi; }
+# rc COMMAND: a server console command through RCON
+rc() { host_n "docker exec $MC_CONTAINER rcon-cli -- $(printf '%s' "$*" | sed "s/'/'\\\\''/g; s/^/'/; s/\$/'/")" 2>/dev/null; }

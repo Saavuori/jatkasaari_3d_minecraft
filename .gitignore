@@ -8,3 +8,6 @@ __pycache__/
 *.npz
 *.mca
 *.log
+
+# local server settings (copy server.env.example)
+/server.env

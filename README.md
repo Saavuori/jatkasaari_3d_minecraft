@@ -1,120 +1,232 @@
-# Helsinki → Minecraft, the `jatkasaari` world (Jätkäsaari grown to the city centre)
+# Helsinki in Minecraft
 
-Builds a 1:1 Minecraft Java world of central Helsinki from open data and deploys it to the NAS server as
-world `jatkasaari` (`/mvtp jatkasaari`, BlueMap `#jatkasaari`). It started as the Jätkäsaari pilot in
-`../helsinki-mc`; this folder is that pipeline made configurable and tiled so the world can keep growing,
-with the pilot's park, bridge and landmark modules merged in. Since 2026-12-16 evening this folder
-builds and deploys `jatkasaari`; the pilot folder no longer deploys it. (A separate `helsinki_city`
-world existed for a few hours that day and was deleted: everything goes into `jatkasaari`.)
+A 1:1 Minecraft Java world of central Helsinki, built automatically from the City of Helsinki's open data.
+Every block is one metre. The world covers 4.6 × 3.8 km, from Jätkäsaari through the city centre to
+Katajanokka, and every one of about 3,500 buildings stands where it stands in reality, at its real height.
 
-**Area now:** Jätkäsaari, Ruoholahti, Hietalahti, Punavuori, Eira, Ullanlinna, Kaivopuisto, Hernesaari,
-Kamppi, Kluuvi, Kaartinkaupunki, Kruununhaka, Katajanokka, Etu-Töölö south and the islands off them:
-EPSG:3879 E 25494400–25499000, N 6670200–6674000 (4.6 × 3.8 km).
+Jätkäsaari is still being built in 2026: much of it is building sites in the aerial photos. In this world it
+is **finished as the city has planned it**. The blocks, parks, schools and shores come from the zoning plans,
+park plans and sales brochures. You can walk around the district years before it is built.
 
-**Coordinates:** the pilot's origin: x = E − 25494400, z = 6672500 − N, y = 62 + height in metres
-(sea surface y 62). Data x 0…4599, z −1500…2299; region files r.0.-3 … r.8.4 (72 files).
-Spawn in Hyväntoivonpuisto, 829 72 979 (see `deploy.sh`).
+![Jätkäsaari, finished as planned, seen from the south-west](docs/images/view_hero.jpg)
 
-**Features** (hand-made buildings, parks and objects): one folder each under `features/`, found by the build
-itself. `docs/PIPELINE.md` says how to add or improve one, also with several agents at once;
-`features/QUEUE.md` lists the work. They are Hyväntoivonpuisto (plan terrain, park; `scripts/park.py`), the
-planned Jätkäsaari, Kuplahalli, Bunkkeri, Victoria I at West Terminal 2, Naurunkatu 1, SkyWheel + Allas, and
-the Hitas blocks Aruba, Atolli and Ahdinlaituri (engine `scripts/landmark_hitas_common.py`). Park animals:
-`animals.py` + `summon_animals.sh`, run by `deploy.sh`, from the grid of the tile holding most of the park
-(`data/work/grid_park.npy`).
+## Today and as planned
 
-## Growing the world
-1. Widen the box in `scripts/config.py` (`E_MIN … N_MAX`, multiples of 100 m). Keep `WORLD_E0/N0`:
-   areas west or north of Jätkäsaari get negative x/z, which is fine.
-2. `fetch_data.py --force wfs dem osm` (the ortho and mesh steps only fetch missing tiles),
-   then `preview.py`, `mesh_voxels.py`, `build.py`, `sh deploy.sh` (update `X0 X1 Z0 Z1` in it first).
+Left: the city's aerial photo from April 2026. The south and west of Jätkäsaari are still sand and building
+sites. Right: the same area in the Minecraft world, built to the zoning plans.
 
-## Data (all CC BY 4.0, City of Helsinki; OSM © OpenStreetMap contributors, ODbL)
-| File | Source | Used for |
-|---|---|---|
-| `data/raw/mesh/*.zip` | 2017 reality mesh, OBJ 2 km tiles (3d.hel.ninja), level L19 | building shapes and wall colours, park tree canopy |
-| `Rakennukset_alue_rekisteritiedot.json` | kartta.hel.fi WFS (2026) | footprints, storeys, use, facade material, completion year |
-| `dem_2021_1m.tif` | WCS `Korkeusmalli_2021_1m` | ground height |
-| `ortho/*.jpg` | WMS `Ortoilmakuva_2026_5cm` at 25 cm (April 2026) | ground and roof colours |
-| `merialue.json`, `muut_vesialueet.json` | WFS `Maavesi_merialue`, `Maavesi_muut_vesialueet` | sea, ponds |
-| `osm.json` | Overpass, filtered union query in 3 × 3 pieces (cached in `osm_parts/`) | streets, tram, parks, entrances, trees, lamps, benches, bridges |
+![Aerial photo 2026 next to the Minecraft world](docs/images/jatkasaari_2026_vs_future.jpg)
 
-`fetch_data.py` downloads all of it for the box (`wfs dem ortho osm mesh`, missing files only).
-The 3D CityGML WFS is overloaded and not used. Overpass: `z.overpass-api.de` first; when the
-overpass-api.de servers answer 502 "at capacity" it falls back to `maps.mail.ru`.
+![Hand-made features in Jätkäsaari](docs/images/jatkasaari_features_map.jpg)
 
-## Run
+**Orange boxes** are areas that are planned or under construction in 2026. They are built from the plans:
+- **Saukonnokanallas:** the small-boat basin with its piers, the sand island and the dog park.
+- **Melkinlaituri:** the comprehensive school and daycare.
+- **Aruba and Atolli:** the Hitas housing blocks.
+- **Ahdinranta:** the beach, the shore park and Valtamerilaituri, built from the city's park plan.
+
+The rest of planned Jätkäsaari also comes from the zoning plans: every block, courtyard and street.
+
+**Yellow boxes** are hand-made models of places that already exist.
+
+## The whole area
+
+![The whole world from above](docs/images/overview_map.jpg)
+
+The rest of the city is made automatically:
+- **Buildings:** shapes and wall colours come from the city's 3D mesh; storeys and facade materials come from the building register.
+- **Ground:** heights come from the 2021 elevation model; ground and roof colours come from the 2026 aerial photo.
+- **Streets, parks, trees and lamps** come from OpenStreetMap.
+
+The hand-made features sit on top of that.
+
+## Gallery
+
+| | |
+|---|---|
+| ![Saukonnokanallas, Melkinlaituri and the western shore](docs/images/view_melkinlaituri.jpg) | ![Saukonpaadenpuisto](docs/images/view_saukonpaa.jpg) |
+| **Western Jätkäsaari, as planned:** Saukonnokanallas, the Melkinlaituri school and the shore park | **Saukonpaadenpuisto:** the 2021 park on the tip of Saukonpaasi |
+| ![Ahdinranta](docs/images/view_ahdin.jpg) | ![Saukonnokanallas](docs/images/view_basin.jpg) |
+| **Ahdinranta, as planned:** the beach and shore park of Ahdinallas | **Saukonnokanallas, as planned:** the boat basin and the dog park |
+| ![Melkinlaituri school](docs/images/view_school.jpg) | ![Hitas blocks](docs/images/view_hitas.jpg) |
+| **Melkinlaituri school and daycare, as planned** | **Aruba, Atolli and Naurunkatu 1:** housing blocks, from their floor plans |
+| ![Kuplahalli and Bunkkeri](docs/images/view_kupla_bunkkeri.jpg) | ![L3 Makasiini](docs/images/view_l3.jpg) |
+| **Kuplahalli and Bunkkeri:** the sports dome and the swimming and sports centre | **L3 Makasiini:** Lars Sonck's 1924 harbour warehouse |
+| ![Victoria I](docs/images/view_victoria.jpg) | ![SkyWheel](docs/images/view_skywheel.jpg) |
+| **Victoria I** at West Terminal 2 | **SkyWheel and Allas Sea Pool** in Katajanokka |
+
+The pictures come from the built world files, with `scripts/render_view.py`.
+
+## Put the world on your own server
+
+You need Minecraft Java **1.21 or newer**. The chunks are written in the 1.21 format, and newer versions
+upgrade them when they load.
+
+The world is a set of region files (`r.X.Z.mca`, 72 files, about 290 MB). Get them by building the world
+(see *Build it yourself*). The files end up in `out/region/`.
+
+Wherever you put the world, use a **void (empty) world** for it: anything outside the 4.6 × 3.8 km box would
+otherwise be generated as normal terrain next to the city.
+
+### Single player
+1. Create a new world: *Creative*, *World type: Superflat*, then *Customize → Presets* and choose
+   **The Void**. Leave *Generate structures* off.
+2. Open the world once, then quit it.
+3. Copy all the `r.*.mca` files into `saves/<your world>/region/`, replacing the files there.
+4. Open the world and teleport to Hyväntoivonpuisto in the middle of Jätkäsaari: `/tp @s 829 72 979`.
+
+### Paper or Spigot server with Multiverse
+1. Create a void world:
+   ```
+   mv create jatkasaari normal --world-type flat --no-structures --generator-settings {"layers":[{"block":"minecraft:air","height":1}],"biome":"minecraft:plains"}
+   ```
+2. Unload it with `mv unload jatkasaari`.
+3. Copy the `r.*.mca` files into `world/dimensions/minecraft/jatkasaari/region/`. Make sure the server user owns them.
+4. Load it again with `mv load jatkasaari`, then join with `/mvtp jatkasaari`.
+
+Recommended settings: creative mode, peaceful, no mob spawning, and fixed time and weather. `deploy.sh`
+shows the exact commands.
+
+The world has no entities. `sh summon_animals.sh` adds the park's rabbits, bees and dogs.
+
+### Automatic deploy to a Docker server
+
+`deploy.sh` copies the region files over SSH into an
+[itzg/minecraft-server](https://github.com/itzg/docker-minecraft-server) container running Paper with
+Multiverse. It then configures the world, pre-loads it with Chunky, and writes a BlueMap map for it.
+
+1. Copy `server.env.example` to `server.env`.
+2. Fill in your settings: SSH host, container name, data folder and file owner.
+3. Run:
+
 ```sh
-.venv/Scripts/python scripts/fetch_data.py         # inputs for the box in config.py
-.venv/Scripts/python scripts/preview.py            # 1 m orthophoto mosaic (needed by build)
-.venv/Scripts/python scripts/mesh_voxels.py        # mesh -> coloured 1 m voxels (~1 min)
-.venv/Scripts/python scripts/build.py --changed    # only tiles whose code, data or features changed
-.venv/Scripts/python scripts/build.py              # every tile -> out/region (~30 min); --help for options
-.venv/Scripts/python scripts/check.py ID           # check one feature, features/ID/review.png
-sh deploy.sh --changed                             # copy only changed regions (sh deploy.sh: all of them)
-sh deploy.sh after-chunky                          # when Chunky has finished: restore its config, BlueMap
+sh deploy.sh            # first time: creates the world and copies every region
+sh deploy.sh --changed  # later: only the regions that changed since the last deploy
+sh deploy.sh --dry-run  # show what would be copied
+sh deploy.sh after-chunky   # when Chunky has finished: restore its config and re-render BlueMap
+sh spotcheck.sh         # check a list of known blocks on the live server (spotchecks_jatkasaari.txt)
 ```
-Review images in `data/work/`: `render_top.png` (whole area from above), `bridges_side.png` and
-`bridges_report.json` (every bridge once), `features_report.json` (every feature once, with the box it wrote), `preview.png` (orthophoto with footprints).
 
-## Tiles (`build.py`)
-The world is built in tiles of 2 × 2 regions (1024 m). Each tile builds a grid of the tile plus a
-192 m margin on every side (1408 × 1408 × 256 uint8, ~0.5 GB) and writes only its own regions, so memory
-stays flat however big the box gets. Objects that cross a tile edge come out identical in both tiles:
-all repeating patterns (windows, ceiling lights, seabed) use world coordinates, per-building and
-per-tree randomness is seeded by the building id / OSM id / world cell, and building labels are ordered
-by area then id. Each bridge is reported once, by the tile whose core holds its centre.
+`deploy.sh` refuses to replace the world if a player is in it. With CoreProtect installed, it also refuses
+if players have built there since the last deploy; `FORCE=1` skips that check.
 
-## How buildings are made
-- Building existed in the 2017 mesh (≥60 % of footprint ≥2.5 m above ground and height plausible
-  vs. storeys) → per-column roof heights and wall colours from the mesh. Inner steps of pitched roofs
-  get the roof colour, not the facade colour. Church spires and towers (`Kirkko`) keep their mesh height.
-- Otherwise → flat prism from the register's storey count (3 m homes, 4 m commercial/ground-floor shops,
-  ~3.5 m for buildings completed before 1940), facade from the register's facade code; plastered
-  pre-1940 buildings without a code get ochre/cream/pink/grey-green plaster colours. Parapet on top.
-- All buildings: roof colour from the 2026 orthophoto, floor slab per storey, ceiling lights,
-  window grid (3-high windows in tall old storeys), oak doors at OSM entrances (or the wall nearest a
-  road), and a ladder between floors. Courtyards are the gaps between register footprints.
+Plugins used: Multiverse-Core and Multiverse-Inventories, Chunky and ChunkyBorder, BlueMap, LuckPerms,
+EssentialsX and CoreProtect. The script expects all of them; edit it to leave one out.
 
-## Terrain, parks and water
-- Ground height from the 2021 DEM (Observatory Hill, Eira's rocks; 1-block steps on slopes).
-- Surface: orthophoto colour matched to blocks, then OSM areas on top (parks/grass/woods → grass,
-  bare rock, beaches, playgrounds, pitches, parking, pedestrian areas), then streets by OSM width.
-  OSM multipolygon relations are used as well as closed ways.
-- Trees: OSM `natural=tree` nodes (seeded by node id), plus trees in parks, woods, cemeteries and
-  lawns on a 7 m grid, snapped to the 2017 mesh canopy tops and as tall as the canopy (the 2026 photo
-  is from April with bare trees, so it can't show canopies). Street lamps, benches.
-- Water = city sea areas + other water areas + OSM water + canals (see `DIG_CANALS`).
-- Bridges: `scripts/bridges.py` (deck profile from DEM/mesh/profile, railings, piers, trusses,
-  cable-stayed pylons; Santasilta and Laivapojansilta towers measured from the 2026 photo).
+## Build it yourself
 
-## Server
-World `jatkasaari`: creative, peaceful, PvP off, no mobs, noon and clear weather frozen, its own
-inventory (not in the `default` group). Void flat generator outside the regions; ChunkyBorder rectangle
-and BlueMap render-mask on the data box. `/mvtp jatkasaari` is allowed for the LuckPerms `default` group.
-`deploy.sh` refuses if anyone is in the world or CoreProtect has player changes there since the last deploy
-(`out/last_deploy_jatkasaari`; `FORCE=1` overrides the CoreProtect check only); after Chunky finishes run `sh deploy.sh after-chunky`.
-Details: `../SERVER-SETUP.md` §3.
+You need Python 3.13 and about 7 GB of disk for the downloads. Building the whole area takes about
+30 minutes.
 
-## Review (2026-12-16) and known weak spots
-Built: 12 tiles, 35 regions (141 MB), 1,646 register buildings (about 80 % shaped from the 2017 mesh,
-the rest storey prisms), OSM trees plus park/wood trees from the mesh canopy, 28 bridges (the log's
-per-tile counts include the margins, so they double-count). Fixed during review:
-- St John's Church (register: `Kirkko`, 2 storeys) failed the storey plausibility test and became a 7 m
-  box; churches/halls/low old buildings now trust the mesh, and spires survive the roof median filter.
-- Inner steps of pitched tin roofs were painted with facade colours (white streaks); now roof colour.
-- April 2026 photo has bare trees, so park trees come from the 2017 mesh canopy instead.
-- `render_top.png` showed slabs magenta (preview only); colours now from `blocks.block_rgb`.
+```sh
+python -m venv .venv
+.venv/Scripts/pip install -r requirements.txt     # on Linux/macOS: .venv/bin/pip
 
-Weak spots:
-- Pitched roofs are voxel terraces from the mesh (no stairs/slabs); spire colours are blotchy.
-- Buildings since 2017 (south Jätkäsaari, Hernesaari, some infill) are flat storey prisms.
-- Park trees reflect 2017; trees felled or planted since then are wrong. Street trees not in OSM are missing.
-- Hills are 1-block terraces; rocky slopes become small cliffs; a door on an uphill wall can open into a notch.
-- Metro (Ruoholahti) and service tunnels are not carved; tunnel ways are simply skipped.
-- Hietalahti shipyard: halls and quays are there, ships and cranes are not; the dry dock is plain ground.
-- Interiors are empty floors with a ladder; no stairwells or rooms yet.
-- `scripts/bridges.py` is a snapshot of the pilot's from 16 Dec 15:03, before the pilot session's
-  photo-measured truss work (`apply_photo_trusses`, `landmarks.py`). Port it here when that work is done.
-- Overpass: `z.overpass-api.de` was "at capacity" on 2026-12-16; the OSM data came through the
-  `maps.mail.ru` Overpass mirror (data timestamp 2026-12-16).
+.venv/Scripts/python scripts/fetch_data.py         # download the open data for the box in scripts/config.py
+.venv/Scripts/python scripts/preview.py            # 1 m aerial photo mosaic
+.venv/Scripts/python scripts/mesh_voxels.py        # city 3D mesh -> coloured 1 m voxels
+.venv/Scripts/python scripts/build.py              # every tile -> out/region/*.mca
+.venv/Scripts/python scripts/build.py --changed    # later: only tiles whose code, data or features changed
+.venv/Scripts/python scripts/render_view.py 0 1050 1000 1900 view.png   # 3D picture of a box (x0 z0 x1 z1)
+```
+
+Pictures for checking the build are written to `data/work/`:
+- `render_top.png`: the whole world from above;
+- `features_report.json`: the box each feature wrote;
+- `bridges_side.png`: every bridge from the side.
+
+On Windows, run the shell scripts in Git Bash.
+
+### Coordinates
+
+The world uses the Helsinki map grid, EPSG:3879:
+
+- x = E − 25494400
+- z = 6672500 − N
+- y = 62 + height above sea level in metres. The sea surface is at y 62.
+
+The data box is x 0…4599 and z −1500…2299. To find a real place, read its coordinates in
+[kartta.hel.fi](https://kartta.hel.fi) and convert them.
+
+### Growing the world
+
+1. Widen the box in `scripts/config.py` (`E_MIN … N_MAX`, in multiples of 100 m). Areas west or north of
+   Jätkäsaari get negative x or z, which is fine.
+2. Run `fetch_data.py --force wfs dem osm`, then the steps above.
+3. Update `X0 X1 Z0 Z1` in `deploy.sh`.
+
+The world is built in tiles of 2 × 2 regions (1024 m), each with a 192 m margin, so memory use stays the same
+however large the box gets. Anything that crosses a tile edge comes out the same in both tiles.
+
+## Data
+
+All City of Helsinki data is CC BY 4.0. OpenStreetMap data is © OpenStreetMap contributors, ODbL.
+
+| Data | Source | Used for |
+|---|---|---|
+| 3D reality mesh 2017, OBJ tiles | City of Helsinki (3d.hel.ninja) | building shapes and wall colours, tree canopies |
+| Building register (`Rakennukset_alue_rekisteritiedot`) | kartta.hel.fi WFS | footprints, storeys, use, facade material, year built |
+| Elevation model 2021, 1 m | kartta.hel.fi WCS `Korkeusmalli_2021_1m` | ground height |
+| Aerial photo, April 2026 | kartta.hel.fi WMS `Ortoilmakuva_2026_5cm` | ground and roof colours |
+| Sea and water areas | kartta.hel.fi WFS | sea, ponds |
+| OpenStreetMap | Overpass API | streets, tram lines, parks, entrances, trees, lamps, benches, bridges |
+| Zoning plans, park plans, building permits and sales brochures | City of Helsinki and the builders, per feature | the hand-made features: each `features/<id>/research.md` lists its sources |
+
+`fetch_data.py` downloads everything except the per-feature documents. Third-party photos and plan PDFs are
+used only as references while modelling and are not in this repository.
+
+## How it is made
+
+**Buildings**
+- A building that is in the 2017 mesh gets its roof heights and wall colours from the mesh, column by column.
+  Church spires and towers keep their mesh height.
+- A building newer than the mesh is a block as tall as its storeys in the register. Its facade comes from the
+  register's material code; plastered pre-1940 buildings get the plaster colours of their time.
+- Every building gets:
+  - its roof colour from the 2026 aerial photo;
+  - floor slabs, ceiling lights and a window grid;
+  - doors at the entrances in OpenStreetMap;
+  - a ladder between floors.
+
+**Ground and water**
+- Ground height comes from the 2021 elevation model.
+- The surface starts as aerial-photo colours matched to blocks. Parks, rock, beaches, pitches and pavements
+  from OpenStreetMap go on top, then streets at their mapped width.
+- Water comes from the city's sea and water areas.
+
+**Trees and bridges**
+- Trees come from OpenStreetMap and from the mesh canopy. Their height matches the 2017 canopy, because the
+  April 2026 photo shows bare trees.
+- Bridges are modelled with:
+  - deck profiles;
+  - railings and piers;
+  - trusses;
+  - cable-stayed pylons.
+
+**Features**
+- Each hand-made place has its own folder under `features/`. In it are:
+  - the code that builds it;
+  - `research.md` with its sources;
+  - a check that renders `review.png`.
+- `docs/PIPELINE.md` explains how to add or improve one. Several people or agents can work on different
+  features at the same time.
+- `features/QUEUE.md` lists the work done and the work still open.
+
+## Known limitations
+
+- Pitched roofs are terraces of blocks; there are no stairs or slabs on roofs.
+- Buildings finished after 2017 outside the hand-made features are simple storey blocks.
+- Park trees reflect 2017. Street trees missing from OpenStreetMap are missing here too.
+- Hills are 1-block terraces, and rocky slopes become small cliffs.
+- There are no metro or service tunnels.
+- Hietalahti shipyard has its halls and quays, but no ships or cranes.
+- Ordinary buildings have empty floors inside. Only some features have rooms.
+- Planned areas follow the plans as published in 2026. What is finally built will differ in details.
+
+## About
+
+This is a hobby project. The world runs on the author's own Paper server on a home NAS, under Docker; that
+is what `deploy.sh` was written for. The code and the hand-made features were written with Claude Code.
+
+Contributions are welcome: new features, fixes to places you know, or a wider area. Open an issue or a pull
+request.

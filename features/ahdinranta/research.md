@@ -12,7 +12,7 @@ walk Valtamerilaituri along the Royal Arena plot and its outdoor exercise area a
   Ramboll Finland Oy, 28.1.2025; scale 1:500, sections 1:200; zoning plans 12655, 12750, 12842; ETRS-GK25, N2000.
   File: `data/raw/future/ahdinallas_park/puistosuunnitelma.pdf` (one vector page, 3572 × 2105 pt).
 - `trace_plan.py` (this folder) reads the PDF with PyMuPDF and writes `plan.json`; the build only reads plan.json.
-  Re-run it with the helsinki-mc venv if the PDF changes (command in its docstring).
+  Re-run it with a Python that has PyMuPDF if the PDF changes (command in its docstring).
 - Context: `features/future_jatkasaari` (plots 20835 and 20836, the streets) and the 2026 orthophoto.
 
 ## Transform (page → EPSG:3879 → world)

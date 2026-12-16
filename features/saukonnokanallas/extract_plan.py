@@ -1,7 +1,7 @@
 """Trace the Saukonnokanallas public-areas plan (VIO6485/1) into plan_data.json, in world coordinates.
 
 Run with any Python that has PyMuPDF (fitz) and numpy, for example:
-    C:/projects/Minecraft/helsinki-mc/.venv/Scripts/python.exe -I features/saukonnokanallas/extract_plan.py
+    python -I   (any Python with PyMuPDF; it is not in requirements.txt) features/saukonnokanallas/extract_plan.py
 
 The PDF keeps the CAD layers as optional content, so every outline is read from its own layer:
 - Georeferencing: the three coordinate crosses (layer A47_koord_500) and their labels, read by eye:

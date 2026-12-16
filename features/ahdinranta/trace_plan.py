@@ -2,7 +2,7 @@
 
 Run once, by hand, with a Python that has PyMuPDF (the build itself only reads plan.json):
 
-    C:/projects/Minecraft/helsinki-mc/.venv/Scripts/python.exe -I features/ahdinranta/trace_plan.py
+    python -I   (any Python with PyMuPDF; it is not in requirements.txt) features/ahdinranta/trace_plan.py
 
 The PDF is one vector page, 3572 x 2105 pt, scale 1:500 (1 m = 5.6693 pt), north up. The 50 m coordinate
 grid crosses (ETRS-GK25) on the page give the transform page pt -> EPSG:3879 -> world blocks (fitted here,
