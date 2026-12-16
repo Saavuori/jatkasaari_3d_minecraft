@@ -324,6 +324,13 @@ def _hitas_masks(W, D, zone=False):
     hit_all = np.zeros((W, D), bool)
     hit_core = np.zeros((W, D), bool)
     hit_zone = np.zeros((W, D), bool)          # with the ramp zone (for the test's overlap report)
+    # The Hitas modules live in their own feature folders; put those on the path here, so the masks never depend
+    # on whether a Hitas feature happened to run earlier in the same build (one-tile builds differed otherwise).
+    import sys
+    for modname in HITAS_MODULES:
+        d = str(Path(__file__).resolve().parent.parent / modname.replace("landmark_", ""))
+        if d not in sys.path:
+            sys.path.append(d)
     for modname in HITAS_MODULES:
         try:
             S = importlib.import_module(modname)

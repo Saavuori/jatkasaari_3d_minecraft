@@ -19,3 +19,5 @@
 237 64 831 minecraft:polished_granite  # Saukonpaadenpuisto granite revetment
 238 65 829 minecraft:spruce_planks  # Saukonpaadenpuisto deck
 254 67 824 minecraft:tall_grass[half=upper]  # Saukonpaadenpuisto grass bed
+228 64 1344 minecraft:stone_bricks  # Saukonnokanallas quay edge
+483 65 1536 minecraft:calcite  # Melkinlaituri school wall
