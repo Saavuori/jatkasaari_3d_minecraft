@@ -47,7 +47,7 @@ def _files_digest(paths):
     for rel in paths:
         p = C.ROOT / rel
         h.update(rel.encode())
-        h.update(p.read_bytes() if p.exists() else b"<missing>")
+        h.update(p.read_bytes().replace(b"\r\n", b"\n") if p.exists() else b"<missing>")   # CRLF/LF alike
     return h.hexdigest()[:16]
 
 

@@ -112,6 +112,7 @@ def run_tiles(hook):
     st["out"] = {}
     # overlap check: what the Hitas landmark hooks (run after ours) change in cells this module built
     import importlib
+    from scipy import ndimage
     hitas_orig = {}
     st["overlap"] = {}
 
@@ -133,11 +134,32 @@ def run_tiles(hook):
             core = np.zeros_like(fm)
             core[cx0:cx1, cz0:cz1] = True
             o = st["overlap"].setdefault(st["tile"], {})
+            # what our changed cells in the declared area were: paving (street blocks on top) or something else
+            names = np.array([x.split(":")[-1].split("[")[0] for x in ctx["P"].states])
+            yt = ctx["ytop"]
+            xs_, zs_ = np.nonzero(ch & fm & (fl == 0))
+            tops = names[before[xs_, zs_, np.clip(yt[xs_, zs_], 0, 255)]] if len(xs_) else np.array([])
+            paving = int(np.isin(tops, ["stone_bricks", "polished_andesite"]).sum())
+            # steps: ground surface (top solid block below y 80, no buildings) next to the declared area
+            ring = ndimage.binary_dilation(zone, iterations=4) & ~ndimage.binary_erosion(zone, iterations=4)
+            ring &= (fl == 0) & (ctx["label"] == 0)
+            ground = np.isin(names, ["stone_bricks", "polished_andesite", "grass_block", "dirt", "stone", "sand",
+                                     "gray_concrete", "light_gray_concrete_powder", "smooth_stone", "polished_diorite",
+                                     "andesite", "tuff", "gravel", "packed_mud", "moss_block", "light_gray_concrete",
+                                     "cobblestone", "podzol", "dirt_path", "red_concrete", "gray_concrete_powder"])
+            sol = ground[G[:, :, :80]]
+            surf = 79 - np.argmax(sol[:, :, ::-1], axis=2)
+            steps = 0
+            for ax in (0, 1):
+                d = np.abs(surf - np.roll(surf, -1, axis=ax))
+                both = ring & np.roll(ring, -1, axis=ax)
+                steps += int(((d > 1) & both).sum())
             o[fname] = dict(changed_cells=int(ch.sum()),
                             our_buildings=int((ch & (fl > 0)).sum()),
                             our_cells_in_declared_area=int((ch & fm & (fl == 0) & zone).sum()),
                             our_cells_outside_declared_area=int((ch & fm & (fl == 0) & ~zone).sum()),
-                            our_cells_outside_in_core=int((ch & fm & ~zone & core).sum()))
+                            our_cells_outside_in_core=int((ch & fm & ~zone & core).sum()),
+                            of_which_paving=paving, steps_over_1_block_at_area_edge=steps)
             del before
             return r
         setattr(mod, fname, run)

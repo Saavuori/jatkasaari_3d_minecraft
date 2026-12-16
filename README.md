@@ -15,14 +15,13 @@ EPSG:3879 E 25494400–25499000, N 6670200–6674000 (4.6 × 3.8 km).
 (sea surface y 62). Data x 0…4599, z −1500…2299; region files r.0.-3 … r.8.4 (72 files).
 Spawn in Hyväntoivonpuisto, 829 72 979 (see `deploy.sh`).
 
-**Landmarks** (`scripts/landmarks.py` → one module each; each shifts its world-coordinate constants by
-`config.GX0/GZ0` and builds only in a tile whose grid holds it whole, so nothing is cut at tile edges):
-Kuplahalli, the swimming and sports centre on the Bunkkeri site (`bunkkeri.py`), Tallink Victoria I at
-West Terminal 2 (`ship_victoria.py`), As Oy Helsingin Merenranta, Naurunkatu 1 (`landmark_naurunkatu1.py`,
-notes in `data/work/naurunkatu1.md`), SkyWheel Helsinki + Allas Sea Pool (`landmark_skywheel.py`,
-notes in `data/work/skywheel/skywheel.md`). Hyväntoivonpuisto: `park.py` + `park_terrain.py` (randomness by
-world cell, so a park cut by a tile edge matches); park animals: `animals.py` + `summon_animals.sh`,
-run by `deploy.sh`, from the grid of the tile holding most of the park (`data/work/grid_park.npy`).
+**Features** (hand-made buildings, parks and objects): one folder each under `features/`, found by the build
+itself. `docs/PIPELINE.md` says how to add or improve one, also with several agents at once;
+`features/QUEUE.md` lists the work. They are Hyväntoivonpuisto (plan terrain, park; `scripts/park.py`), the
+planned Jätkäsaari, Kuplahalli, Bunkkeri, Victoria I at West Terminal 2, Naurunkatu 1, SkyWheel + Allas, and
+the Hitas blocks Aruba, Atolli and Ahdinlaituri (engine `scripts/landmark_hitas_common.py`). Park animals:
+`animals.py` + `summon_animals.sh`, run by `deploy.sh`, from the grid of the tile holding most of the park
+(`data/work/grid_park.npy`).
 
 ## Growing the world
 1. Widen the box in `scripts/config.py` (`E_MIN … N_MAX`, multiples of 100 m). Keep `WORLD_E0/N0`:
@@ -49,12 +48,14 @@ overpass-api.de servers answer 502 "at capacity" it falls back to `maps.mail.ru`
 .venv/Scripts/python scripts/fetch_data.py         # inputs for the box in config.py
 .venv/Scripts/python scripts/preview.py            # 1 m orthophoto mosaic (needed by build)
 .venv/Scripts/python scripts/mesh_voxels.py        # mesh -> coloured 1 m voxels (~1 min)
-.venv/Scripts/python scripts/build.py              # all tiles -> out/region (~6 min); --no-write, --tile 2,0
-sh deploy.sh                                       # safety checks, copy to NAS, settings, BlueMap, Chunky
-sh deploy.sh after-chunky                          # when Chunky has finished: restore its config
+.venv/Scripts/python scripts/build.py --changed    # only tiles whose code, data or features changed
+.venv/Scripts/python scripts/build.py              # every tile -> out/region (~30 min); --help for options
+.venv/Scripts/python scripts/check.py ID           # check one feature, features/ID/review.png
+sh deploy.sh --changed                             # copy only changed regions (sh deploy.sh: all of them)
+sh deploy.sh after-chunky                          # when Chunky has finished: restore its config, BlueMap
 ```
 Review images in `data/work/`: `render_top.png` (whole area from above), `bridges_side.png` and
-`bridges_report.json` (every bridge once), `preview.png` (orthophoto with footprints).
+`bridges_report.json` (every bridge once), `features_report.json` (every feature once, with the box it wrote), `preview.png` (orthophoto with footprints).
 
 ## Tiles (`build.py`)
 The world is built in tiles of 2 × 2 regions (1024 m). Each tile builds a grid of the tile plus a

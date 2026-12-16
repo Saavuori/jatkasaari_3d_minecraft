@@ -3,5 +3,5 @@ title = "Jätkäsaari as planned: unbuilt plots, parks and canal from the zoning
 phase = "pre_trees"
 order = 20
 entry = "feature:build"
-status = "draft"          # reviewed once the Hitas-gap fix is in (2026-12-16)
+status = "live"          # deployed 2026-12-16 (zoning-plan model, see research.md)
 sources = ["data/raw/future/research.md"]

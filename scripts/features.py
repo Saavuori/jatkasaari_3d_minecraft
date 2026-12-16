@@ -2,7 +2,7 @@
 
 A feature is self-contained: its manifest, its code (or a pointer to a shared engine in scripts/), its
 research notes and its review image live in features/<id>/. The build discovers them; adding one never
-needs an edit to build.py or landmarks.py.
+needs an edit to build.py.
 
 feature.toml
     id = "bunkkeri"                       # folder name
@@ -88,7 +88,7 @@ class Feature:
         h = hashlib.sha256()
         for p in self.files():
             h.update(str(p.relative_to(ROOT)).replace("\\", "/").encode())
-            h.update(p.read_bytes() if p.exists() else b"<missing>")
+            h.update(p.read_bytes().replace(b"\r\n", b"\n") if p.exists() else b"<missing>")
         return h.hexdigest()[:16]
 
     def load(self):

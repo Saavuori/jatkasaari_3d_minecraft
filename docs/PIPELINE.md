@@ -85,3 +85,10 @@ The two-stage cache makes repeat builds cheap:
   `mca.py` and `features.py`.
 
 A plain-map tile costs about 60 s to build. From the cache, a tile costs about 35 s, most of it the park.
+
+## Older per-feature tests
+
+The `test_*.py` files in the folders of the Hitas blocks, future_jatkasaari, naurunkatu1 and skywheel, and
+`scripts/test_hitas_common.py`, were written for the layout before feature folders. They patch build.py
+internals, such as `build_terrain`, that a cached tile no longer calls, so they may not run unchanged.
+`check.py` replaces them. Rewrite one only when its feature is next worked on.

@@ -893,28 +893,53 @@ _PARK_GRID = {"cells": 0}
 
 
 def _keep_report(store, key, r):
-    """Several tiles run each feature; keep the report of the tile that really built it."""
+    """Several tiles run each feature; keep the report of the tile that really built it, and the union
+    of the world boxes the feature wrote in any tile ("written": [x0, z0, x1, z1], x1 and z1 exclusive)."""
     old = store.get(key)
-    if old is None or {"register footprint not found", "outside this tile grid"} & set(old.get("notes", [])):
+    box = r.get("written")
+    if old is not None and old.get("written") and box:
+        o = old["written"]
+        box = [min(o[0], box[0]), min(o[1], box[1]), max(o[2], box[2]), max(o[3], box[3])]
+    elif old is not None and old.get("written"):
+        box = old["written"]
+    if old is None or {"register footprint not found", "outside this tile grid"} & set(old.get("notes", [])) \
+            or (not old.get("written") and r.get("written")):
         store[key] = r
+    if box:
+        store[key]["written"] = box
 
 
 def run_features(feats, phase, ctx, reports, tracker=None):
-    """tracker(feature, before_grid, ctx): called after each feature with a copy of the grid from just
-    before it ran (check.py uses it to see exactly which blocks a feature wrote)."""
+    """Run the features of one phase. Each report gets "written": the world box of the blocks the
+    feature changed in this tile (None if none) and "outside_area": how many of them lie outside its
+    declared area. tracker(feature, before_grid, ctx) is called after each feature with the grid from
+    just before it ran (check.py uses it to see exactly which blocks a feature wrote)."""
     for f in feats:
         if f.phase != phase:
             continue
         t0 = time.time()
-        before = ctx["G"].copy() if tracker else None
+        before = ctx["G"].copy()
         r = f.load()(ctx)
+        changed = (ctx["G"] != before).any(axis=2)
         if tracker:
             tracker(f, before, ctx)
-            del before
+        del before
         r = dict(r) if isinstance(r, dict) else {"result": r}
         r.setdefault("name", f.title)
         r["feature"] = f.id
         r["seconds"] = round(time.time() - t0, 1)
+        xs, zs = np.nonzero(changed)
+        r["written"] = None
+        if len(xs):
+            r["written"] = [int(xs.min()) + C.GX0, int(zs.min()) + C.GZ0, int(xs.max()) + 1 + C.GX0,
+                            int(zs.max()) + 1 + C.GZ0]
+            if f.area:
+                x0, z0, x1, z1 = f.area
+                wx, wz = xs + C.GX0, zs + C.GZ0
+                n_out = int(((wx < x0) | (wx >= x1) | (wz < z0) | (wz >= z1)).sum())
+                if n_out:
+                    r["outside_area"] = n_out
+                    print(f"  WARNING feature {f.id} wrote {n_out} columns outside its area {f.area}", flush=True)
         _keep_report(reports, f.id, r)
 
 

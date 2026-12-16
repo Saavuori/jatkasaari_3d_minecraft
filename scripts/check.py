@@ -17,6 +17,7 @@ written to out/region) and records exactly which blocks the feature wrote. It th
 and writes features/<id>/review.png: the top view next to the 2026 orthophoto, and the four
 elevations (north, east, south, west faces). Exit code 1 if any check fails.
 """
+import json
 import sys
 import time
 import tomllib
@@ -149,8 +150,23 @@ def check(ids, measure=False):
         if f.phase == "dem":
             print("  dem-phase feature: changes the height model; checked through the features built on it")
             continue
-        tiles = [c for c in C.tiles() if f.touches(c[0] - C.MARGIN, c[1] - C.MARGIN,
-                                                    c[2] - c[0] + 2 * C.MARGIN, c[3] - c[1] + 2 * C.MARGIN)]
+        locate = f.area
+        if locate is None:
+            rep = C.WORK / "features_report.json"
+            box = json.loads(rep.read_text(encoding="utf-8")).get(fid, {}).get("written") if rep.exists() else None
+            if box:
+                locate = tuple(box)
+                print(f"  no declared area: building the tiles around the box the last build measured {box}")
+            else:
+                print("  no declared area and no measured box (data/work/features_report.json): every tile")
+
+        def touches(c):
+            gx0, gz0, w, d = c[0] - C.MARGIN, c[1] - C.MARGIN, c[2] - c[0] + 2 * C.MARGIN, c[3] - c[1] + 2 * C.MARGIN
+            if locate is None:
+                return True
+            x0, z0, x1, z1 = locate
+            return x0 < gx0 + w and x1 > gx0 and z0 < gz0 + d and z1 > gz0
+        tiles = [c for c in C.tiles() if touches(c)]
         tr = Tracker([fid])
         t0 = time.time()
         review_src = None
