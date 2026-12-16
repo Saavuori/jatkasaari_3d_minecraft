@@ -1,0 +1,596 @@
+# Melkinlaituri comprehensive school and daycare (Melkinlaiturin peruskoulu ja päiväkoti), Tulimaankatu 4,
+# block 20085 (Y), Jätkäsaari. YIT lifecycle project, architect Verstas Arkkitehdit, done late spring 2027.
+# Built by the Hitas engine (scripts/landmark_hitas_common.py); sources and measurements: research.md.
+#
+# Local frame (metres): origin = the north corner of the building (Samoankuja x Naurunkuja, register 881521),
+# +a along the Naurunkuja face to the south-east (toward its east corner), +b along the Samoankuja face to the
+# south-west. In world terms +a = (+0.494 x, +0.869 z), +b = (-0.869 x, +0.494 z).
+# Facade coordinate t: b on a-sides, a on b-sides, and on the skewed edges e<i> the projection on the edge
+# direction (numbers below were computed from the polygons, see research.md "Facade coordinates").
+#
+# Masses (all from the building-register footprint 881521, 4153 m2, split by the renders):
+#   GYM  north corner: ground floor (entrance hall, changing rooms) + the 8 m gym hall above (blank brick
+#        wall toward Naurunkuja with the sea-horse figure)
+#   N3   the rest of the three-storey block: dining hall and kitchen below, learning spaces above
+#   M2   two-storey middle wing (green roof) behind the roof terrace
+#   T1   one-storey podium with the roof terrace, reached from the yard by a sitting stair (feature.py)
+#   S1   one-storey daycare wing (green roof) along Tongankuja, canopy toward the daycare yard
+#   W    waste shelter in the service yard (register 881522)
+name = "Melkinlaituri comprehensive school and daycare"
+gb = 65                      # ground-floor slab y; the streets around are at y 65 (future_jatkasaari)
+own_ids = [881521, 881522]   # school (Opetusrakennus) and waste shelter in the building register
+extra = "feature:extra"      # arcade columns, sea horse, sitting stair, terrace, play equipment, trees, fences
+
+yard_items = [
+  # base paving of the whole yard (plot east of x 441)
+  [[[0.09, 0.05], [0.06, 71.12], [1.96, 77.38], [51.04, 105.28], [100.16, 90.3], [75.2, 8.35], [62.76, 12.21], [59.12, 0.02]], "polished_andesite"],
+  # service yard (asiointipiha) asphalt between the north block, the wings and Naurunkuja
+  [[[27.72, 0.0], [59.12, 0.02], [62.76, 12.21], [66.19, 11.86], [56.0, 17.6], [42.32, 25.32], [41.58, 23.98], [35.57, 25.86]], "gray_concrete"],
+  # planting strip with bike racks along Samoankuja
+  [[[0.1, 49.0], [3.2, 49.6], [4.2, 76.0], [1.5, 77.0], [0.1, 71.0]], "grass_block"],
+  # multi-use court 13 x 23 m (hiekkatekonurmi) at the west corner: west of x 441, so not painted (see research.md)
+  [[[6.02, 90.38], [17.72, 86.8], [24.47, 108.92], [12.78, 113.9]], "white_terracotta"],
+  # school yard: asphalt loop from the court to the entrances
+  [["path", [[17.0, 87.0], [18.0, 79.0], [24.0, 73.5], [32.0, 72.5], [38.0, 68.0], [41.5, 61.0], [44.0, 57.0]], 1.7], "gray_concrete"],
+  [["path", [[12.0, 56.0], [20.0, 57.5], [30.0, 58.5], [40.0, 58.0]], 1.4], "gray_concrete"],
+  # gravel (kivituhka) oval with the fitness bars
+  [["disc", [12.0, 75.6], 5.8], "light_gray_concrete_powder"],
+  # sand-turf oval with the climbing dome, adventure track and carousel
+  [["disc", [24.5, 63.4], 7.0], "sand"],
+  # big sand-turf oval with the swings and balance track (west part runs out of the clipped yard)
+  [["disc", [33.0, 92.0], 10.5], "sand"],
+  # rain gardens
+  [["disc", [38.8, 69.5], 2.4], "moss_block"],
+  [["disc", [27.5, 92.5], 2.6], "moss_block"],
+  # daycare yard: gravel oval with the sandbox, asphalt ring with the play house, sand oval with swings
+  [["disc", [51.0, 73.3], 5.6], "light_gray_concrete_powder"],
+  [[[54.0, 68.0], [57.6, 68.0], [57.6, 71.6], [54.0, 71.6]], "sand"],
+  [["disc", [55.0, 90.0], 6.0], "gray_concrete"],
+  [["disc", [55.0, 90.0], 3.6], "light_gray_concrete_powder"],
+  [["disc", [70.6, 88.0], 5.6], "sand"],
+  # planting along the daycare canopy and the Tulimaankatu fence
+  [["path", [[63.5, 60.5], [82.0, 93.0]], 0.9], "grass_block"],
+  [["path", [[52.5, 103.6], [84.0, 94.2]], 0.9], "grass_block"],
+]
+
+[frame]
+origin = [25494907.3, 6671033.0]      # world (507.3, 1467.0): north corner of register 881521
+toward = [25494921.0, 6671008.9]      # world (521.0, 1491.1): east corner of the north block
+flip = false
+
+[site]
+# plot 20085 (Kaavayksikot 09102000850001, 8845 m2) clipped at world x 441: the strip west of it is inside
+# the saukonnokanallas area [120, 1220, 440, 1600] and is left alone
+clear = [[[0.09, 0.05], [0.06, 71.12], [1.96, 77.38], [51.04, 105.28], [100.16, 90.3], [75.2, 8.35], [62.76, 12.21], [59.12, 0.02]]]
+yard = [[[0.09, 0.05], [0.06, 71.12], [1.96, 77.38], [51.04, 105.28], [100.16, 90.3], [75.2, 8.35], [62.76, 12.21], [59.12, 0.02]]]
+ground = 65
+margin = 2.0
+plinth = "stone"
+
+[[masses]]
+name = "GYM"
+poly = [[0.0, 0.0], [27.72, 0.0], [31.97, 14.0], [0.0, 14.0]]
+n = 2
+hs = [5, 8]
+mat = "calcite"
+roof = "gray_concrete"
+solar = true
+
+[[masses]]
+name = "N3"
+poly = [[0.0, 14.0], [31.97, 14.0], [35.57, 25.86], [35.57, 54.37], [0.0, 48.15]]
+n = 3
+hs = [5, 4, 4]
+mat = "calcite"
+roof = "gray_concrete"
+solar = true
+
+[[masses]]
+name = "M2"
+poly = [[35.57, 25.86], [41.58, 23.98], [42.32, 25.32], [56.0, 17.6], [56.0, 48.5], [35.57, 48.5]]
+n = 2
+hs = [5, 4]
+mat = "calcite"
+roof = "moss_block"
+
+[[masses]]
+name = "T1"
+poly = [[35.57, 48.5], [56.0, 48.5], [62.4, 55.14], [44.89, 56.0], [35.57, 54.37]]
+n = 1
+hs = [5]
+mat = "calcite"
+roof = "smooth_stone"
+
+[[masses]]
+name = "S1"
+poly = [[56.0, 17.6], [66.19, 11.86], [86.68, 48.24], [99.57, 90.53], [84.95, 94.99], [62.4, 55.14], [56.0, 48.5]]
+n = 1
+hs = [5]
+mat = "calcite"
+roof = "moss_block"
+
+[[masses]]
+name = "W"
+poly = [[47.02, 0.04], [55.89, 0.02], [58.47, 4.59], [49.88, 9.38]]
+n = 1
+hs = [3]
+mat = "spruce_planks"
+roof = "gray_concrete"
+parapet = 0
+
+# ---------------------------------------------------------------- openings
+# GYM: b0 = Naurunkuja face (t = a 0..27.7), a0 = Samoankuja (t = b 0..14), e1 = service-yard bevel (t 8.1..22.7)
+[[openings]]
+mass = "GYM"
+side = "b0"
+items = [
+  [1.0, 19.0, "shop", [0]],
+]
+
+[[openings]]
+mass = "GYM"
+side = "a0"
+items = [
+  [4.0, 6.0, "win", [1]],
+  [4.0, 6.0, "high", [1]],
+  [8.0, 10.0, "win", [1]],
+  [8.0, 10.0, "high", [1]],
+  [11.5, 13.5, "win", [1]],
+  [11.5, 13.5, "high", [1]],
+]
+
+[[openings]]
+mass = "GYM"
+side = "e1"
+items = [
+  [10.0, 12.0, "win", [0]],
+  [14.5, 16.5, "win", [0]],
+  [9.5, 21.5, "high", [1]],
+]
+
+# N3: a0 = Samoankuja (t = b 14..48.2), e3 = yard face (t 8.3..44.4), e1 = bevel (t 22.7..35.1),
+# a1 = south face (t = b 25.9..54.4; exposed above M2 and over the terrace)
+[[openings]]
+mass = "N3"
+side = "a0"
+items = [
+  [15.5, 17.5, "win", [1]],
+  [21.0, 23.0, "win", [1]],
+  [26.5, 28.5, "win", [1]],
+  [32.0, 34.0, "win", [1]],
+  [37.5, 39.5, "win", [1]],
+  [43.0, 45.0, "win", [1]],
+  [17.5, 19.5, "win", [2]],
+  [23.5, 25.5, "win", [2]],
+  [29.0, 31.0, "win", [2]],
+  [34.5, 36.5, "win", [2]],
+  [40.0, 42.0, "win", [2]],
+  [45.0, 47.0, "win", [2]],
+]
+
+[[openings]]
+mass = "N3"
+side = "e3"
+items = [
+  [10.0, 13.0, "win", [1]],
+  [16.0, 18.0, "win", [1]],
+  [21.0, 23.0, "win", [1]],
+  [26.5, 28.5, "win", [1]],
+  [31.5, 33.5, "win", [1]],
+  [37.0, 39.0, "win", [1]],
+  [41.5, 43.5, "win", [1]],
+  [12.0, 14.0, "win", [2]],
+  [18.5, 20.5, "win", [2]],
+  [24.0, 26.0, "win", [2]],
+  [29.0, 31.0, "win", [2]],
+  [34.5, 36.5, "win", [2]],
+  [39.5, 41.5, "win", [2]],
+]
+
+[[openings]]
+mass = "N3"
+side = "e1"
+items = [
+  [24.0, 26.0, "win", [0, 1, 2]],
+  [28.5, 30.5, "win", [1, 2]],
+  [29.0, 31.0, "win", [0]],
+  [32.5, 34.5, "win", [1, 2]],
+  [33.0, 34.0, "door", [0]],
+]
+
+[[openings]]
+mass = "N3"
+side = "a1"
+items = [
+  [28.0, 30.0, "win", [2]],
+  [33.0, 35.0, "win", [2]],
+  [38.0, 40.0, "win", [2]],
+  [43.0, 45.0, "win", [2]],
+  [48.0, 50.0, "win", [2]],
+  [51.5, 53.5, "win", [2]],
+  [49.0, 50.0, "door", [1]],
+  [51.0, 53.8, "french", [1]],
+]
+
+# M2: b1 = terrace face (t = a 35.6..56), a1 = above the daycare roof (t = b 17.6..48.5),
+# e2 = service yard (t 24.4..40.1), e0 = short service-yard face (t 26.2..32.5)
+[[openings]]
+mass = "M2"
+side = "b1"
+items = [
+  [37.0, 39.0, "french", [1]],
+  [41.0, 43.0, "french", [1]],
+  [44.5, 45.5, "door", [1]],
+  [47.0, 49.0, "french", [1]],
+  [51.0, 53.0, "french", [1]],
+  [54.0, 55.5, "win", [1]],
+]
+
+[[openings]]
+mass = "M2"
+side = "a1"
+items = [
+  [21.0, 23.0, "win", [1]],
+  [26.0, 28.0, "win", [1]],
+  [31.0, 33.0, "win", [1]],
+  [36.0, 38.0, "win", [1]],
+  [41.0, 43.0, "win", [1]],
+  [45.5, 47.5, "win", [1]],
+]
+
+[[openings]]
+mass = "M2"
+side = "e2"
+items = [
+  [26.0, 28.0, "win", [0, 1]],
+  [30.0, 31.5, "door", [0]],
+  [30.5, 32.5, "win", [1]],
+  [33.0, 35.0, "win", [0]],
+  [35.0, 37.0, "win", [1]],
+  [37.0, 39.0, "win", [0]],
+]
+
+[[openings]]
+mass = "M2"
+side = "e0"
+items = [
+  [27.5, 30.0, "win", [0, 1]],
+]
+
+# T1: e2 = yard face of the podium (t ~ a 42.1..59.6), e3 = continues the N3 yard face (t 44.4..53.9)
+[[openings]]
+mass = "T1"
+side = "e2"
+items = [
+  [42.5, 45.5, "shop", [0]],
+  [51.0, 54.5, "shop", [0]],
+  [56.0, 59.2, "shop", [0]],
+]
+
+# S1 (daycare): e0 = service yard (t 40.1..51.8), e1/e2 = Tongankuja (t 42.8..84.6 / 71.4..115.6),
+# e3 = Tulimaankatu end (t 53.5..68.8), e4 = daycare-yard face under the canopy (t 78.7..124.5)
+[[openings]]
+mass = "S1"
+side = "e0"
+items = [
+  [42.0, 44.0, "win", [0]],
+  [46.0, 48.0, "win", [0]],
+  [49.5, 50.5, "door", [0]],
+]
+
+[[openings]]
+mass = "S1"
+side = "e1"
+items = [
+  [45.0, 48.0, "win", [0]],
+  [51.0, 54.0, "win", [0]],
+  [57.0, 60.0, "win", [0]],
+  [63.0, 66.0, "win", [0]],
+  [69.0, 72.0, "win", [0]],
+  [75.0, 78.0, "win", [0]],
+  [80.5, 83.0, "win", [0]],
+]
+
+[[openings]]
+mass = "S1"
+side = "e2"
+items = [
+  [74.0, 77.0, "win", [0]],
+  [80.0, 83.0, "win", [0]],
+  [86.0, 89.0, "win", [0]],
+  [92.0, 95.0, "win", [0]],
+  [98.0, 101.0, "win", [0]],
+  [104.0, 107.0, "win", [0]],
+  [110.0, 113.0, "win", [0]],
+]
+
+[[openings]]
+mass = "S1"
+side = "e3"
+items = [
+  [55.0, 58.0, "win", [0]],
+  [60.5, 61.5, "door", [0]],
+  [63.5, 66.5, "win", [0]],
+]
+
+[[openings]]
+mass = "W"
+side = "e2"
+items = [
+  [41.0, 47.0, "tall", [0]],
+]
+
+# ---------------------------------------------------------------- recesses
+# arcades: the ground floor of the three-storey block is set back behind columns (feature.py adds them)
+[[recesses]]
+mass = "GYM"
+side = "a0"
+t0 = 1.0
+t1 = 13.0
+storeys = [0]
+depth = 2.5
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+[[recesses]]
+mass = "N3"
+side = "a0"
+t0 = 15.0
+t1 = 47.2
+storeys = [0]
+depth = 2.5
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+[[recesses]]
+mass = "N3"
+side = "e3"
+t0 = 9.3
+t1 = 43.9
+storeys = [0]
+depth = 2.5
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+[[recesses]]
+mass = "T1"
+side = "e3"
+t0 = 44.9
+t1 = 53.4
+storeys = [0]
+depth = 2.5
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+# the blue entrances: Naurunkuja (night render) and the yard entrance next to the sitting stair
+[[recesses]]
+mass = "GYM"
+side = "b0"
+t0 = 20.5
+t1 = 25.5
+storeys = [0]
+depth = 3.0
+front = "entry"
+floor = "smooth_stone"
+back = "blue_concrete"
+
+[[recesses]]
+mass = "T1"
+side = "e2"
+t0 = 46.2
+t1 = 50.2
+storeys = [0]
+depth = 3.0
+front = "entry"
+floor = "smooth_stone"
+back = "blue_concrete"
+
+# daycare canopy (katos) along the daycare-yard face, glazed group rooms behind
+[[recesses]]
+mass = "S1"
+side = "e4"
+t0 = 80.0
+t1 = 94.0
+storeys = [0]
+depth = 3.0
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+[[recesses]]
+mass = "S1"
+side = "e4"
+t0 = 95.0
+t1 = 109.0
+storeys = [0]
+depth = 3.0
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+[[recesses]]
+mass = "S1"
+side = "e4"
+t0 = 110.0
+t1 = 123.5
+storeys = [0]
+depth = 3.0
+front = "entry"
+floor = "smooth_stone"
+back = "glass"
+
+# ---------------------------------------------------------------- partitions
+# gym hall | north block
+[[partitions]]
+seg = [[0.0, 14.0], [32.0, 14.0]]
+storeys = [0]
+doors = [6.0, 22.0]
+
+[[partitions]]
+seg = [[0.0, 14.0], [32.0, 14.0]]
+storeys = [1]
+doors = [16.0]
+
+[[partitions]]
+seg = [[0.0, 14.0], [32.0, 14.0]]
+storeys = [2]
+doors = []
+
+# gym ground floor: changing rooms behind the glazed corner room
+[[partitions]]
+seg = [[0.0, 7.0], [29.9, 7.0]]
+storeys = [0]
+doors = [4.0, 12.0, 20.0]
+
+[[partitions]]
+seg = [[12.0, 7.0], [12.0, 14.0]]
+storeys = [0]
+doors = []
+
+# N3 ground floor: kitchen | dining hall
+[[partitions]]
+seg = [[0.0, 28.0], [35.57, 28.0]]
+storeys = [0]
+doors = [8.0, 26.0]
+
+# N3 upper floors: corridor b 30..33.5, learning spaces on both sides
+[[partitions]]
+seg = [[0.0, 30.0], [35.57, 30.0]]
+storeys = [1, 2]
+doors = [4.5, 13.5, 22.5, 31.0]
+
+[[partitions]]
+seg = [[0.0, 33.5], [35.57, 33.5]]
+storeys = [1, 2]
+doors = [4.5, 13.5, 22.5, 31.0]
+
+[[partitions]]
+seg = [[0.0, 22.0], [33.0, 22.0]]
+storeys = [1, 2]
+doors = [4.5, 13.5, 22.5, 30.5]
+
+[[partitions]]
+seg = [[9.0, 14.0], [9.0, 30.0]]
+storeys = [1, 2]
+doors = []
+
+[[partitions]]
+seg = [[18.0, 14.0], [18.0, 30.0]]
+storeys = [1, 2]
+doors = []
+
+[[partitions]]
+seg = [[27.0, 14.0], [27.0, 30.0]]
+storeys = [1, 2]
+doors = []
+
+[[partitions]]
+seg = [[9.0, 33.5], [9.0, 52.0]]
+storeys = [1, 2]
+doors = []
+
+[[partitions]]
+seg = [[18.0, 33.5], [18.0, 53.0]]
+storeys = [1, 2]
+doors = []
+
+[[partitions]]
+seg = [[27.0, 33.5], [27.0, 54.0]]
+storeys = [1, 2]
+doors = []
+
+# M2 upper floor: corridor a 44..47 toward the daycare wing
+[[partitions]]
+seg = [[44.0, 24.0], [44.0, 48.5]]
+storeys = [1]
+doors = [5.0, 15.0, 22.0]
+
+[[partitions]]
+seg = [[47.0, 22.0], [47.0, 48.5]]
+storeys = [1]
+doors = [5.0, 15.0, 23.0]
+
+[[partitions]]
+seg = [[35.57, 37.0], [44.0, 37.0]]
+storeys = [1]
+doors = []
+
+[[partitions]]
+seg = [[47.0, 35.0], [56.0, 35.0]]
+storeys = [1]
+doors = []
+
+# S1 daycare: corridor along the wing, group rooms on both sides (doors every 6 m into the corridor)
+[[partitions]]
+seg = [[59.35, 32.15], [76.37, 59.18], [93.39, 89.21]]
+storeys = [0]
+mass = "S1"
+door_every = 6.0
+
+[[partitions]]
+seg = [[56.65, 33.85], [73.63, 60.82], [90.61, 90.79]]
+storeys = [0]
+mass = "S1"
+door_every = 6.0
+
+[[partitions]]
+seg = [[63.08, 38.07], [75.27, 30.4]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[60.38, 39.78], [48.19, 47.45]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[71.61, 51.61], [83.79, 43.94]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[68.9, 53.32], [56.71, 60.99]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[79.89, 65.38], [92.42, 58.28]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[77.11, 66.96], [64.58, 74.06]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[87.78, 79.3], [100.31, 72.2]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+[[partitions]]
+seg = [[84.99, 80.88], [72.47, 87.98]]
+storeys = [0]
+mass = "S1"
+doors = []
+
+# ---------------------------------------------------------------- stair cores
+# N3: the atrium stair rising from the dining hall (interior render); M2: stair to the upper floor
+[cores.A]
+c = [18.0, 41.0]
+mass = "N3"
+
+[cores.B]
+c = [40.5, 38.0]
+mass = "M2"

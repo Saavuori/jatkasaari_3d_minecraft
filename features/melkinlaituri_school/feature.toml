@@ -1,0 +1,14 @@
+id = "melkinlaituri_school"
+title = "Melkinlaituri comprehensive school and daycare"
+phase = "landmark"
+order = 90
+area = [441, 1463, 539, 1600]      # measured by check.py (+2); x0 kept at 441, the saukonnokanallas area ends at 440
+entry = "spec"
+status = "draft"
+sources = [
+  "https://www.yit.fi/melkinlaituri",
+  "https://paatokset.hel.fi/fi/asia/hel-2024-003973",
+  "https://ahjojulkaisu.hel.fi/66F7D2C4-E3D2-C75E-B74D-8E60AEC00000.pdf",
+  "https://ahjojulkaisu.hel.fi/DB8D003E-6FEE-CF94-BE80-901055600001.pdf",
+  "features/melkinlaituri_school/research.md",
+]
