@@ -5,7 +5,7 @@ order = 12
 area = [609, 1021, 840, 1435]      # measured by check.py (+2)
 entry = "feature:build"
 depends = ["data/raw/park/YLRE_Viheralue_alue.json"]
-status = "draft"
+status = "live"
 sources = ["data/raw/future/hyvantoivonpuisto_south/puistosuunnitelma.pdf (VIO 5806/1, 1:500; https://ahjojulkaisu.hel.fi/D80CFD4F-8F0E-CF1E-8DED-637226B00000.pdf)",
            "data/raw/park/YLRE_Viheralue_alue.json (parcel 9622)",
            "features/hyvantoivonpuisto_south/research.md"]

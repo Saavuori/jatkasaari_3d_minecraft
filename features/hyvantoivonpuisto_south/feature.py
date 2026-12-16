@@ -51,7 +51,7 @@ FLOWERS = ["allium", "cornflower", "oxeye_daisy", "azure_bluet", "pink_tulip", "
 # surface class -> top block (or a list: mixed, chosen per cell)
 SURF = {
     "L": GRASS, "S": GRASS, "P": GRASS, "H": GRASS, "M": GRASS, "V": "moss_block",
-    "C": "packed_mud",                                   # Sirotepinta, ruskea: brown chip-sealed asphalt
+    "C": "brown_terracotta",                             # Sirotepinta, ruskea: brown chip-sealed asphalt (as park.py)
     "K": "light_gray_concrete_powder",                   # Kivituhka, harmaa
     "N": ["andesite", "stone", "tuff", "andesite", "polished_granite", "cobblestone"],   # Luonnonkiveys, sekavärinen
     "X": "polished_blackstone",                          # Noppakivi, musta
