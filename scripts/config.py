@@ -16,6 +16,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 WORK = ROOT / "data" / "work"
+# reality-mesh voxels for building shapes, wall colours and tree canopies: the city's 2024 mesh
+# (scripts/mesh2024.py); mesh_vox.npz is the older 2017 mesh (mesh_voxels.py). HMC_MESH_VOX overrides.
+MESH_VOX = Path(os.environ["HMC_MESH_VOX"]) if os.environ.get("HMC_MESH_VOX") else WORK / "mesh2024_vox.npz"
 OUT = Path(os.environ["HMC_OUT"]) if os.environ.get("HMC_OUT") else ROOT / "out"   # HMC_OUT: pilot builds elsewhere
 
 WORLD = "jatkasaari"                    # Multiverse world (dimension) name (was helsinki_city until 2026-12-16)

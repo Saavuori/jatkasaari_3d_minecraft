@@ -4,7 +4,7 @@ from scipy.spatial import cKDTree
 
 # Approximate average colours of block top/side textures (sRGB).
 COLORS = {
-    "white_concrete": (207, 213, 214), "light_gray_concrete": (125, 125, 115),
+    "white_concrete": (207, 213, 214), "white_bed": (234, 236, 237), "light_gray_concrete": (125, 125, 115),
     "gray_concrete": (54, 57, 61), "black_concrete": (8, 10, 15),
     "brown_concrete": (96, 59, 31), "red_concrete": (142, 32, 32),
     "orange_concrete": (224, 97, 0), "yellow_concrete": (240, 175, 21),

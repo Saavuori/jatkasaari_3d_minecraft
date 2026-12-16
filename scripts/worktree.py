@@ -8,7 +8,7 @@ other's files.
 The new checkout shares with this one (links, nothing is copied):
     data/raw                    the downloaded open data (read only)
     data/work/ortho_1m.png      inputs made by fetch_data.py / mesh_voxels.py
-    data/work/mesh_vox.npz
+    data/work/mesh_vox.npz, mesh2024_vox.npz
     data/work/cache             the per-tile cache of the plain map (safe to share, see tilecache.py)
 and has its own .venv link, data/work (previews, reports) and out/ (regions). Nothing in a worktree
 deploys: only the main checkout runs deploy.sh, after the branch is merged.
@@ -21,7 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 WT = ROOT.parent / "jatkasaari-wt"
 SHARED_DIRS = ["data/raw", "data/work/cache", ".venv"]
-SHARED_FILES = ["data/work/ortho_1m.png", "data/work/mesh_vox.npz"]
+SHARED_FILES = ["data/work/ortho_1m.png", "data/work/mesh_vox.npz", "data/work/mesh2024_vox.npz"]
 
 
 def git(*args, cwd=ROOT):

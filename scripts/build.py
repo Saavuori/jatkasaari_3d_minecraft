@@ -189,7 +189,7 @@ def load_global():
     dem[dem < -100] = 0
     _GLOBAL["dem"] = dem.T.copy()
     _GLOBAL["ortho"] = np.asarray(Image.open(C.WORK / "ortho_1m.png").convert("RGB")).transpose(1, 0, 2).copy()
-    m = np.load(os.environ.get("HMC_MESH_VOX") or C.WORK / "mesh_vox.npz")   # HMC_MESH_VOX: pilot mesh voxels
+    m = np.load(C.MESH_VOX)
     _GLOBAL["mesh"] = {k: m[k] for k in ("x", "z", "h", "rgb")}
     _GLOBAL["mesh"]["h_off"] = int(m["h_off"])
     _GLOBAL["sea"] = [shape(f["geometry"]) for name in ("merialue", "muut_vesialueet")
@@ -526,7 +526,8 @@ def build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads_mask):
         covered = np.mean(hm >= 2.5) >= 0.6
         # the storey count says little about churches and halls (one tall space): trust the mesh
         tall_space = typ in ("Kirkko", "Halli", "Kokoontumisrakennus") or (S is not None and S <= 2 and old)
-        use_mesh = covered and np.median(hm) >= 0.6 * est_H and \
+        # the 2024 mesh may show a building finished in 2024 or later half-built: trust the register
+        use_mesh = covered and not (year is not None and year >= 2024) and np.median(hm) >= 0.6 * est_H and \
             (np.median(hm) <= 1.6 * est_H + 6 or (tall_space and np.median(hm) <= 40))
         roof = np.zeros(inb.shape, np.int32)
         if use_mesh:
@@ -572,6 +573,9 @@ def build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads_mask):
         else:
             opts = FACADE.get(mat_key or "7", FACADE["7"])
         base_wall = P(opts[int(hash01(bid, "wall") * len(opts)) % len(opts)])
+        # wall colours from the mesh, except for buildings from 2017 on with a facade code: the 2024 mesh
+        # textures make their new facades grey and streaky, the register's material is closer
+        mesh_colour = use_mesh and not (mat_key is not None and year is not None and year >= 2017)
         floor_block = P("birch_planks" if typ.startswith("Asuin") else "polished_andesite")
         windows = typ not in NO_WINDOWS
 
@@ -601,7 +605,7 @@ def build_buildings(G, ytop, dem, ortho, sea, mesh, osm, roads_mask):
             if wf < yr:
                 exp = ex[:, lx, lz]
                 ys = np.arange(max(wf + 1, gb), yr + 1)
-                if use_mesh:
+                if mesh_colour:
                     rgbv, ok = mesh_lookup(mesh, np.full(len(ys), x), np.full(len(ys), z), ys)
                     if not ok.all():
                         # try one block outward
@@ -788,7 +792,7 @@ def build_trees(G, ytop, osm, sea, label, roads_mask, skip=None):
                 if G[x, z, y] == AIR:
                     G[x, z, y] = P("spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]")
     # woods and parks without mapped trees: a tree on a jittered 7 m world grid, snapped to the
-    # nearest 2017 mesh canopy top, away from roads, buildings and mapped trees
+    # nearest mesh canopy top, away from roads, buildings and mapped trees
     woods = osm_polygons(osm, lambda t: t.get("natural") in ("wood", "scrub", "tree_row") or
                          t.get("landuse") in ("forest", "cemetery", "grass") or
                          t.get("leisure") in ("park", "garden"))
@@ -828,7 +832,7 @@ _GLOBAL_CANOPY = {}
 
 
 def canopy_height(mesh, dem, bmask):
-    """Tree canopy height (m above ground) from the 2017 mesh (summer): mesh surface >= 3 m above the
+    """Tree canopy height (m above ground) from the reality mesh (summer): mesh surface >= 3 m above the
     2021 DEM outside building footprints. The 2026 orthophoto is from April, with bare trees."""
     h = np.where(mesh["top"] > -100, mesh["top"] + 1 - dem, 0).astype(np.float32)
     h = np.where(ndimage.binary_dilation(bmask, iterations=2), 0, h)

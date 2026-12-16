@@ -126,7 +126,7 @@ python -m venv .venv
 
 .venv/Scripts/python scripts/fetch_data.py         # download the open data for the box in scripts/config.py
 .venv/Scripts/python scripts/preview.py            # 1 m aerial photo mosaic
-.venv/Scripts/python scripts/mesh_voxels.py        # city 3D mesh -> coloured 1 m voxels
+.venv/Scripts/python scripts/mesh2024.py           # city 3D mesh 2024 -> coloured 1 m voxels (1.6 GB of tiles)
 .venv/Scripts/python scripts/build.py              # every tile -> out/region/*.mca
 .venv/Scripts/python scripts/build.py --changed    # later: only tiles whose code, data or features changed
 .venv/Scripts/python scripts/render_view.py 0 1050 1000 1900 view.png   # 3D picture of a box (x0 z0 x1 z1)
@@ -167,7 +167,7 @@ All City of Helsinki data is CC BY 4.0. OpenStreetMap data is © OpenStreetMap c
 
 | Data | Source | Used for |
 |---|---|---|
-| 3D reality mesh 2017, OBJ tiles | City of Helsinki (3d.hel.ninja) | building shapes and wall colours, tree canopies |
+| 3D reality mesh 2024, 3D Tiles | City of Helsinki (kartta.hel.fi/3d) | building shapes and wall colours, tree canopies |
 | Building register (`Rakennukset_alue_rekisteritiedot`) | kartta.hel.fi WFS | footprints, storeys, use, facade material, year built |
 | Elevation model 2021, 1 m | kartta.hel.fi WCS `Korkeusmalli_2021_1m` | ground height |
 | Aerial photo, April 2026 | kartta.hel.fi WMS `Ortoilmakuva_2026_5cm` | ground and roof colours |
@@ -181,8 +181,9 @@ used only as references while modelling and are not in this repository.
 ## How it is made
 
 **Buildings**
-- A building that is in the 2017 mesh gets its roof heights and wall colours from the mesh, column by column.
-  Church spires and towers keep their mesh height.
+- A building that is in the 2024 mesh gets its roof heights and wall colours from the mesh, column by column.
+  Church spires and towers keep their mesh height. Buildings finished in 2017 or later take their wall colour
+  from the register instead, because the mesh makes their new facades grey and streaky.
 - A building newer than the mesh is a block as tall as its storeys in the register. Its facade comes from the
   register's material code; plastered pre-1940 buildings get the plaster colours of their time.
 - Every building gets:
@@ -198,7 +199,7 @@ used only as references while modelling and are not in this repository.
 - Water comes from the city's sea and water areas.
 
 **Trees and bridges**
-- Trees come from OpenStreetMap and from the mesh canopy. Their height matches the 2017 canopy, because the
+- Trees come from OpenStreetMap and from the mesh canopy. Their height matches the 2024 summer canopy, because the
   April 2026 photo shows bare trees.
 - Bridges are modelled with:
   - deck profiles;
@@ -218,8 +219,8 @@ used only as references while modelling and are not in this repository.
 ## Known limitations
 
 - Pitched roofs are terraces of blocks; there are no stairs or slabs on roofs.
-- Buildings finished after 2017 outside the hand-made features are simple storey blocks.
-- Park trees reflect 2017. Street trees missing from OpenStreetMap are missing here too.
+- Buildings finished after 2024 outside the hand-made features are simple storey blocks.
+- Park trees reflect 2024. Street trees missing from OpenStreetMap are missing here too.
 - Hills are 1-block terraces, and rocky slopes become small cliffs.
 - There are no metro or service tunnels.
 - Hietalahti shipyard has its halls and quays, but no ships or cranes.

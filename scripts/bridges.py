@@ -263,15 +263,17 @@ def build_bridges(ctx):
         # under-ground height for land cells: nearest low land outside the bridge
         ring = ndimage.binary_dilation(m, iterations=8) & ~ndimage.binary_dilation(m, iterations=1) & ~sea
         source = "profile"
+        # opened in 2024 or later: the 2024 mesh may show it half-built
+        new_bridge = any(str(t.get("start_date") or t.get("opening_date") or "")[:4] >= "2024" for _, t in b.ways)
         if land_frac > 0.6 and np.nanmax(np.nan_to_num(Y_dem - lerp, nan=-9)) > 2:
             Y = Y_dem
             source = "dem2021"
-        elif np.isfinite(Y_mesh).mean() >= 0.5 and \
+        elif not new_bridge and np.isfinite(Y_mesh).mean() >= 0.5 and \
                 np.nanmedian(np.abs(Y_mesh - lerp)) < 6 and \
                 np.nanmedian(np.abs(np.diff(Y_mesh[np.isfinite(Y_mesh)]))) <= 0.6 and \
                 np.nanmax(Y_mesh) - np.nanmin(Y_mesh) <= max(4, 0.15 * L):
             Y = Y_mesh
-            source = "mesh2017"
+            source = "mesh"
         else:
             Y = np.full(nk, np.nan)
         thick = 2 if any(t.get("highway") in CAR or t.get("railway") == "tram" for _, t in b.ways) else 1
@@ -416,7 +418,7 @@ def build_bridges(ctx):
             kz = np.clip(np.floor(sz - s_min).astype(int), 0, nk - 1)
             ytop_m = 63 + mesh["top"][zx, zz]
             tall = (mesh["top"][zx, zz] > -100) & (ytop_m >= Y[kz] + 8) & ~bld[zx, zz]
-            if tall.any() and source == "mesh2017":     # bridge existed in 2017: trust its pylons
+            if tall.any() and source == "mesh":     # bridge is in the mesh: trust its pylons
                 lab_img = np.zeros((W, D), np.int32)
                 lab_img[zx[tall], zz[tall]] = 1
                 sub_img = lab_img[zx.min():zx.max() + 1, zz.min():zz.max() + 1]

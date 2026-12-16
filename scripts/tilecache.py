@@ -35,7 +35,7 @@ WRITE_FILES = ["scripts/mca.py", "scripts/features.py"]
 # input data (hashed by size + modification time, they are large)
 INPUT_GLOBS = [("raw", "dem_2021_1m.tif"), ("raw", "osm.json"), ("raw", "Rakennukset_alue_rekisteritiedot.json"),
                ("raw", "merialue.json"), ("raw", "muut_vesialueet.json"), ("raw", "bridge_photos/*"),
-               ("work", "ortho_1m.png"), ("work", "mesh_vox.npz")]
+               ("work", "ortho_1m.png"), ("work", "mesh2024_vox.npz")]   # = config.MESH_VOX
 
 
 def tile_name(core):

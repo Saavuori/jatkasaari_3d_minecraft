@@ -5,6 +5,8 @@
 MC_SSH=${MC_SSH:-}; MC_CONTAINER=${MC_CONTAINER:-mc-java}; MC_UID=${MC_UID:-1000}
 WORLD_NAME=${WORLD_NAME:-jatkasaari}; WORLD_ALIAS=${WORLD_ALIAS:-Jatkasaari}; DOG_OWNER_UUID=${DOG_OWNER_UUID:-}
 export MC_SSH MC_CONTAINER MC_DATA MC_UID WORLD_NAME WORLD_ALIAS DOG_OWNER_UUID
+# Git Bash on Windows would rewrite the NAS path for Windows programs (python); keep it as it is
+export MSYS2_ENV_CONV_EXCL="${MSYS2_ENV_CONV_EXCL:+$MSYS2_ENV_CONV_EXCL;}MC_DATA"
 # host CMD: run a shell command on the server machine (stdin is passed through, for copying files)
 host() { if [ -n "$MC_SSH" ]; then ssh "$MC_SSH" "$1"; else sh -c "$1"; fi; }
 # host_n CMD: the same without reading stdin (safe inside 'while read' loops)
