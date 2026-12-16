@@ -12,6 +12,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | saukonpaadenpuisto | Saukonpaadenpuisto as built 2021 (WSP): granite shores, sea steps, landform lawn, timber decks, planting belts | feature/saukonpaadenpuisto, agent | replaces the generic park |
 | ahdinranta | Ahdinranta beach and shore, Valtamerilaituri, outdoor exercise area (plan 32037/2, 28.1.2025) | feature/ahdinranta, agent | runs after future_jatkasaari, around the Ahdinallas basin |
 | l3_makasiini | L3 Makasiini, Tyynenmerenkatu 6 (Lars Sonck 1924 harbour warehouse, hybrid renovation by AFRY) | feature/l3_makasiini, agent | replaces the generic register/mesh building |
+| hyvantoivonpuisto_south | Hyväntoivonpuisto south part (parcel 9622) as planned: paths, blue route, lawns, beds, heath, ~300 trees, playgrounds, stage, seat terraces, wetland (plan VIO 5806/1, Ramboll 4.10.2017) | feature/hyvantoivonpuisto_south, agent | draft, ready for review; runs after hyvantoivonpuisto (pre_trees 12), only inside parcel 9622 |
 
 ## Ideas
 
