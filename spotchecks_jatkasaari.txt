@@ -16,3 +16,6 @@
 908 122 1387 minecraft:gray_concrete  # future: 20835 offices
 408 82 1344 minecraft:white_terracotta  # future: Kanariankatu 9
 461 79 1426 minecraft:daylight_detector[inverted=false,power=0]  # future: Kiribatinkatu 1
+237 64 831 minecraft:polished_granite  # Saukonpaadenpuisto granite revetment
+238 65 829 minecraft:spruce_planks  # Saukonpaadenpuisto deck
+254 67 824 minecraft:tall_grass[half=upper]  # Saukonpaadenpuisto grass bed
