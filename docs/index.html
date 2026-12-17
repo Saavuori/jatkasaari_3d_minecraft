@@ -112,6 +112,27 @@
     background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }
   .jump button:hover, .show3d:hover { background: var(--ink); color: var(--paper); }
   .show3d { margin-right: 8px; }
+  .viewer .fs { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 7px;
+    font: 600 13px/1 var(--body); padding: 8px 11px; border-radius: 3px; cursor: pointer;
+    background: rgba(245, 249, 253, .92); color: var(--ink); border: 1.5px solid var(--ink); }
+  .viewer .fs:hover { background: var(--ink); color: var(--paper); }
+  .viewer .fs svg { width: 14px; height: 14px; }
+  .viewer .fs .off, .stage.full .viewer .fs .on { display: none; }
+  .stage.full .viewer .fs .off { display: inline; }
+  /* full screen: the whole stage (view and places) fills the screen; .full is also the fallback where the
+     Fullscreen API is missing (iPhone) */
+  .stage.full { position: fixed; inset: 0; z-index: 100; background: var(--sky); }
+  .stage:fullscreen { position: static; }
+  .stage.full .viewer { height: 100%; border-radius: 0; box-shadow: none; }
+  .stage.full .jump { position: absolute; left: 12px; top: 12px; right: 190px; margin: 0; }
+  .stage.full .jump button { background: rgba(245, 249, 253, .92); }
+  .stage.full .jump button:hover { background: var(--ink); }
+  @media (max-width: 700px) {
+    .stage.full .jump { top: 58px; right: 0; left: 0; padding: 0 12px; flex-wrap: nowrap; overflow-x: auto;
+      scrollbar-width: none; touch-action: pan-x; }
+    .stage.full .jump button { flex: none; }
+    .stage.full .viewer .help { display: none; }
+  }
 
   /* places */
   .places { display: grid; grid-template-columns: repeat(12, 1fr); gap: 56px 32px; }
@@ -229,9 +250,14 @@
   <h2>Fly over it in your browser.</h2>
   <p class="intro">These are the actual blocks of the world, the whole 4.6 × 3.8 km of it. Full detail loads around
     wherever you look; farther away you see the city at 4 m. Drag to move, right-drag to turn, scroll to zoom.</p>
+  <div class="stage" id="stage">
   <div class="viewer" id="viewer">
     <div class="vstatus" id="vstatus">Loading the 3D view…</div>
     <div class="help">drag: move · right-drag: turn · scroll: zoom</div>
+    <button class="fs" id="fs" type="button" aria-pressed="false">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path class="on" d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5"/><path class="off" d="M6 1v5H1M15 6h-5V1M10 15v-5h5M1 10h5v5"/></svg>
+      <span class="on">Full screen</span><span class="off">Exit full screen</span></button>
   </div>
   <div class="jump" id="jump" aria-label="Fly to a place">
     <button data-go="560 64 1350 900">Whole island</button>
@@ -248,6 +274,7 @@
     <button data-go="2350 70 -640 420">Railway station</button>
     <button data-go="3270 70 820 450">Kaivopuisto</button>
     <button data-go="2300 64 400 3600">Whole map</button>
+  </div>
   </div>
 </section>
 
@@ -412,6 +439,25 @@
   };
   document.querySelectorAll('#jump button').forEach(b => b.addEventListener('click', () => go(b, false)));
   document.querySelectorAll('.show3d').forEach(b => b.addEventListener('click', () => go(b, true)));
+  // full screen (also on iPhone, which has no Fullscreen API for pages)
+  const stage = document.getElementById('stage'), fs = document.getElementById('fs');
+  const setFull = on => {
+    stage.classList.toggle('full', on);
+    fs.setAttribute('aria-pressed', on);
+    document.documentElement.style.overflow = on ? 'hidden' : '';
+  };
+  // the stage covers the window at once; the browser's real full screen comes on top where it is allowed
+  fs.addEventListener('click', () => {
+    const on = !stage.classList.contains('full');
+    setFull(on);
+    if (on) stage.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen();
+  });
+  // leaving the browser's full screen (Esc) leaves ours too
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && stage.classList.contains('full') && !document.fullscreenElement) setFull(false);
+  });
   // start when the viewer comes near the screen, so the page itself loads fast
   new IntersectionObserver((es, io) => {
     if (!es.some(e => e.isIntersecting)) return;
