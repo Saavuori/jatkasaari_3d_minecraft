@@ -23,3 +23,13 @@
 483 65 1536 minecraft:calcite  # Melkinlaituri school wall
 822 62 1422 minecraft:sand  # Ahdinranta beach
 432 65 1171 minecraft:polished_andesite  # Saukonkanava footbridge, east end carried to the quay
+2402 114 -632 minecraft:oxidized_cut_copper  # Central station tower top (48 m)
+2351 75 -600 minecraft:air  # Central station main arch opening
+2336 75 -591 minecraft:sea_lantern  # Central station Lantern Carrier lamp, west pylon
+2351 87 -616 minecraft:deepslate_tiles  # Central station main hall vault crest
+2346 59 -598 minecraft:polished_andesite  # Central station stair to Asematunneli
+1904 93 -810 minecraft:calcite  # Parliament column capital bell
+1868 89 -797 minecraft:dark_oak_planks  # Parliament speaker's podium
+1866 92 -796 minecraft:gold_block  # Parliament statue in the speaker's wall
+1878 110 -800 minecraft:iron_block  # Parliament lantern cap
+1903 82 -808 minecraft:air  # Parliament main entrance
