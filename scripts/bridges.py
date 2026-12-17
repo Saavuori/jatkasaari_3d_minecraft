@@ -515,9 +515,59 @@ def build_bridges(ctx):
             con[name] = "true" if ny is not None and abs(ny - y) <= 1 else "false"
         G[x, z, y] = P(f"iron_bars[east={con['east']},north={con['north']},south={con['south']},"
                        f"waterlogged=false,west={con['west']}]")
+    ctx["bridge_gaps"] = close_end_gaps(G, ytop, sea, deck_mask)
     ctx["deck"] = deck_mask
     ctx["bridge_views"] = side_view
     return report
+
+
+def close_end_gaps(G, ytop, sea, deck, reach=14):
+    """A mapped bridge can stop short of the bank, where the water is wider than the bridge in OpenStreetMap
+    (Saukonkanava is drawn at its planned width, its bridges at today's). Carry such a deck end on along the
+    bridge's own axis to land, copying its end section (deck, edge, railings), when land is within `reach` m;
+    an end farther out (a pier, a jetty) is left as it is."""
+    W, D, H = G.shape
+    gaps = []
+    lab, n = ndimage.label(deck)
+    for i in range(1, n + 1):
+        xs, zs = np.nonzero(lab == i)
+        if len(xs) < 8:
+            continue
+        pts = np.stack([xs, zs], 1).astype(float)
+        c = pts.mean(0)
+        u = np.linalg.svd(pts - c, full_matrices=False)[2][0]          # long axis
+        sp = (pts - c) @ u
+        for sgn, send in ((-1, sp.min()), (1, sp.max())):
+            sec = pts[np.abs(sp - send) <= 1.0].astype(int)            # end cross-section
+            mid = c + u * send
+            # distance to land along the axis from the end's middle; it must be water (not deck) all the way
+            dist = None
+            for st in np.arange(1.0, reach + 0.5, 0.5):
+                x, z = int(round(mid[0] + sgn * u[0] * st)), int(round(mid[1] + sgn * u[1] * st))
+                if not (0 <= x < W and 0 <= z < D) or (deck[x, z] and lab[x, z] != i):
+                    break
+                if not sea[x, z]:
+                    dist = st
+                    break
+            if dist is None or dist <= 1.0:
+                continue
+            yd = int(np.median(ytop[sec[:, 0], sec[:, 1]]))
+            lo, hi = max(yd - 3, 63), min(yd + 3, H)
+            added = 0
+            for st in np.arange(0.5, dist + 1.0, 0.5):
+                for x, z in sec:
+                    tx, tz = int(round(x + sgn * u[0] * st)), int(round(z + sgn * u[1] * st))
+                    if not (0 <= tx < W and 0 <= tz < D) or deck[tx, tz] or not sea[tx, tz]:
+                        continue
+                    col = G[x, z, lo:hi]
+                    keep = (col != 0) & (col != G[tx, tz, 62])
+                    G[tx, tz, lo:hi][keep] = col[keep]
+                    ytop[tx, tz] = ytop[x, z]
+                    deck[tx, tz] = True
+                    added += 1
+            if added:
+                gaps.append(dict(centre=[float(mid[0]), float(mid[1])], length=round(dist), cells=added))
+    return gaps
 
 
 # ---------------------------------------------------------------- review images
