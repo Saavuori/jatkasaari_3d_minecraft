@@ -15,7 +15,7 @@ BASE=$MC_DATA
 DIM=$BASE/world/dimensions/minecraft/$NAME
 SPAWN="829,72,979"           # Hyväntoivonpuisto (the pilot's spawn), x,y,z
 # data box in world blocks (config.py BOX_X0..BOX_X1, BOX_Z0..BOX_Z1)
-X0=0; X1=4600; Z0=-1500; Z1=2300
+X0=-3200; X1=4600; Z0=-1500; Z1=2700
 CX=$(( (X0 + X1) / 2 )); CZ=$(( (Z0 + Z1) / 2 )); RX=$(( (X1 - X0) / 2 )); RZ=$(( (Z1 - Z0) / 2 ))
 PY=.venv/Scripts/python
 MODE=full

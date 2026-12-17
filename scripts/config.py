@@ -34,11 +34,13 @@ WORLD_E0, WORLD_N0 = 25494400, 6672500
 #                                              E 25496000-25497600, N 6670200-6672500
 #   + city centre: Kamppi, Kluuvi, Kaartinkaupunki, Kruununhaka, Katajanokka, Etu-Töölö south
 #     (2026-12-16, second growth step):        E 25494400-25499000, N 6670200-6674000
-E_MIN, E_MAX = 25494400, 25499000
-N_MIN, N_MAX = 6670200, 6674000
+#   + Lauttasaari, Salmisaari west, Kotkavuori (2026-12-17, third step):
+#                                              E 25491200-25499000, N 6669800-6674000
+E_MIN, E_MAX = 25491200, 25499000
+N_MIN, N_MAX = 6669800, 6674000
 
-SIZE_X = E_MAX - E_MIN  # 4600
-SIZE_Z = N_MAX - N_MIN  # 3800
+SIZE_X = E_MAX - E_MIN  # 7800
+SIZE_Z = N_MAX - N_MIN  # 4200
 # data box in world block coordinates (inclusive-exclusive)
 BOX_X0, BOX_X1 = E_MIN - WORLD_E0, E_MAX - WORLD_E0
 BOX_Z0, BOX_Z1 = WORLD_N0 - N_MAX, WORLD_N0 - N_MIN
