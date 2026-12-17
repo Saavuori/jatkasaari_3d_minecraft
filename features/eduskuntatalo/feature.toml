@@ -4,5 +4,5 @@ phase = "landmark"
 order = 72
 area = [1824, -889, 1956, -717]
 entry = "feature:build"
-status = "draft"
+status = "live"
 sources = ["features/eduskuntatalo/research.md"]
