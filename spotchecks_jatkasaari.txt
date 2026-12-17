@@ -38,3 +38,8 @@
 913 65 1834 minecraft:yellow_concrete  # Megastar car deck 3 lane line
 870 87 1896 minecraft:air  # Megastar passenger entrance, deck 8
 885 87 1891 minecraft:smooth_quartz  # Megastar info desk
+2270 40 -558 minecraft:polished_andesite  # metro Rautatientori platform
+1822 47 -406 minecraft:polished_andesite  # metro Kamppi platform
+2857 34 -1222 minecraft:rail  # metro under Pitkäsilta
+3523 44 1454 minecraft:smooth_stone  # Suomenlinna service tunnel under the sea
+1880 71 -462 minecraft:gray_concrete  # Kamppi bus terminal floor
