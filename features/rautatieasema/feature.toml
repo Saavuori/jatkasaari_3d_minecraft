@@ -4,5 +4,5 @@ phase = "landmark"
 order = 75
 area = [2284, -838, 2457, -588]      # measured by check.py (+2)
 entry = "feature:build"
-status = "draft"
+status = "live"
 sources = ["features/rautatieasema/research.md", "features/rautatieasema/footprint.json (building register, id 739621)"]
