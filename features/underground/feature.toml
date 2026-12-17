@@ -1,0 +1,10 @@
+id = "underground"
+title = "Helsinki underground: metro tunnels and stations, KEHU service tunnel, Kluuvi and Suomenlinna tunnels, caverns"
+phase = "landmark"
+order = 90
+area = [0, -1500, 4600, 2300]
+entry = "feature:build"
+status = "draft"
+sources = ["features/underground/research.md", "OpenStreetMap (railway=subway, tunnel=yes, layer) via data/raw/osm.json"]
+[review]
+elevations = ["south", "west"]
