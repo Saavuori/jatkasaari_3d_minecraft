@@ -1,0 +1,12 @@
+id = "satama"
+title = "Port of Helsinki: West Harbour (T2, LJ5-LJ8), Hernesaari cruise quays, South Harbour (Olympia) and Katajanokka terminal"
+phase = "pre_trees"
+order = 40
+area = [670, -292, 4322, 2240]
+entry = "feature:build"
+status = "live"
+sources = ["features/satama/research.md",
+           "https://www.portofhelsinki.fi/en/professionals/information-for-port-users/instructions-for-cruise-ships/cruise-berth-details/",
+           "https://www.portofhelsinki.fi/wp-content/uploads/2023/11/Pieni-laiturikortti-Etelasatama_GK25-23.pdf",
+           "https://www.portofhelsinki.fi/wp-content/uploads/2023/11/Pieni-laiturikortti-Katajanokka_GK25-23.pdf",
+           "https://pesark.com/westterminal2.html"]
