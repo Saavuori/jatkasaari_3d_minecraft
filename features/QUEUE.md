@@ -17,6 +17,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | eduskuntatalo | Parliament House, Mannerheimintie 30 (J. S. Sirén 1931): Kalvola granite, 14 Corinthian columns, steps, wings, session hall, Hall of State, lobby, offices (ready for review) | feature/eduskuntatalo, agent | replaces the generic register building 1031902037; 1978 C building and Little Parliament stay generic |
 | hyvantoivonpuisto_south | Hyväntoivonpuisto south part (parcel 9622) as planned: paths, blue route, lawns, beds, heath, ~300 trees, playgrounds, stage, seat terraces, wetland (plan VIO 5806/1, Ramboll 4.10.2017) | merged | live; runs after hyvantoivonpuisto (pre_trees 12), only inside parcel 9622 |
 | underground | Helsinki underground from published sources: metro tunnels and 5 stations with entrance shafts, KEHU service tunnel + parking cavern, Kluuvi tunnel, Kamppi bus terminal, Mallaskatu tunnel, Suomenlinna service tunnel, Kaisantunneli | merged | live |
+| jatka_interiors | real floor-by-floor interiors of 7 Jätkäsaari blocks of flats from their sales-brochure floor plans (Melkinlaituri 4, Atlantinkatu 8 and 10, Azorienkuja 1, HASO Länsisatamankatu 39 A/B/C): rooms, doors, windows, kitchens, bathrooms, saunas, stair + lift cores, furniture, lights | feature/jatka_interiors, agent | ready for review (draft); landmark 95, keeps the base exteriors, writes only on its register footprints |
 
 ## Ideas
 
