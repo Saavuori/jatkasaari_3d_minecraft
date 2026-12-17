@@ -1,0 +1,8 @@
+id = "eduskuntatalo"
+title = "Parliament House (Eduskuntatalo), Mannerheimintie 30 (J. S. Sirén 1931)"
+phase = "landmark"
+order = 72
+area = [1824, -889, 1956, -717]
+entry = "feature:build"
+status = "draft"
+sources = ["features/eduskuntatalo/research.md"]
