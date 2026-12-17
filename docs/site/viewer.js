@@ -222,7 +222,58 @@ export async function startViewer(el, { base, status }) {
     fly = { t: 0, ft: controls.target.clone(), fc: camera.position.clone(), tt: to, tc: to.clone().add(dir.multiplyScalar(dist)) };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) fly.t = 1;
   };
+  // keyboard: W A S D move over the ground, Q E turn, R F zoom, Shift is faster.
+  // Active while the view is mostly on screen, unless a text field has the focus.
+  const keys = new Set();
+  let shift = false;
+  addEventListener('keydown', e => { shift = e.shiftKey; });
+  addEventListener('keyup', e => { shift = e.shiftKey; });
+  let onScreen = false;
+  new IntersectionObserver(es => { onScreen = es[0].intersectionRatio >= 0.5; }, { threshold: [0, 0.5, 1] }).observe(el);
+  const KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyR', 'KeyF']);
+  const typing = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') &&
+    document.activeElement.type !== 'range';
+  addEventListener('keydown', e => {
+    if (!KEYS.has(e.code) || e.ctrlKey || e.metaKey || e.altKey || !onScreen || typing()) return;
+    keys.add(e.code);
+    fly = null;
+    e.preventDefault();
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  addEventListener('blur', () => { keys.clear(); shift = false; });
+  const fwd = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  let last = performance.now();
+  const steer = () => {
+    const now = performance.now(), dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (!keys.size) return;
+    const k = c => keys.has(c) ? 1 : 0;
+    const off = camera.position.clone().sub(controls.target), d = off.length();
+    const fast = shift ? 3 : 1;
+    // move: speed grows with the distance, so it feels the same close up and far away
+    const mf = k('KeyW') - k('KeyS'), ms = k('KeyD') - k('KeyA');
+    if (mf || ms) {
+      camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
+      side.crossVectors(fwd, up);
+      const step = fwd.multiplyScalar(mf).add(side.multiplyScalar(ms)).normalize()
+        .multiplyScalar(Math.max(d, 60) * 0.9 * fast * dt);
+      controls.target.add(step); camera.position.add(step);
+    }
+    // turn round the point looked at
+    const turn = k('KeyQ') - k('KeyE');
+    if (turn) {
+      off.applyAxisAngle(up, turn * 1.2 * dt * fast);
+      camera.position.copy(controls.target).add(off);
+    }
+    // zoom
+    const zoom = k('KeyF') - k('KeyR');
+    if (zoom) {
+      const nd = Math.min(Math.max(d * Math.exp(zoom * 1.3 * dt * fast), controls.minDistance), controls.maxDistance);
+      camera.position.copy(controls.target).add(off.setLength(nd));
+    }
+  };
   renderer.setAnimationLoop(() => {
+    steer();
     if (fly) {
       fly.t = Math.min(1, fly.t + 0.015);
       const e = fly.t < 0.5 ? 2 * fly.t * fly.t : 1 - Math.pow(-2 * fly.t + 2, 2) / 2;
