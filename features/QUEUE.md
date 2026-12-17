@@ -13,6 +13,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | ahdinranta | Ahdinranta beach and shore, Valtamerilaituri, outdoor exercise area (plan 32037/2, 28.1.2025) | feature/ahdinranta, agent | runs after future_jatkasaari, around the Ahdinallas basin |
 | l3_makasiini | L3 Makasiini, Tyynenmerenkatu 6 (Lars Sonck 1924 harbour warehouse, hybrid renovation by AFRY) | feature/l3_makasiini, agent | replaces the generic register/mesh building |
 | hyvantoivonpuisto_south | Hyväntoivonpuisto south part (parcel 9622) as planned: paths, blue route, lawns, beds, heath, ~300 trees, playgrounds, stage, seat terraces, wetland (plan VIO 5806/1, Ramboll 4.10.2017) | merged | live; runs after hyvantoivonpuisto (pre_trees 12), only inside parcel 9622 |
+| satama | Port of Helsinki: T2 with interiors, LJ7 linkspan and gangways to Megastar, check-in, marshalling, quay furniture (LJ5-LJ8, LHB-LHD, EO1/EO2, EMA, EKL/EK6/EK7, ERA), Olympia terminal and Katajanokka K8 rebuilt | feature/satama, agent | ready for review; pre_trees 40; never writes Victoria's or Megastar's hull |
 
 ## Ideas
 
