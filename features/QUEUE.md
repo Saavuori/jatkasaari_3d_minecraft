@@ -16,6 +16,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | l3_makasiini | L3 Makasiini, Tyynenmerenkatu 6 (Lars Sonck 1924 harbour warehouse, hybrid renovation by AFRY) | feature/l3_makasiini, agent | replaces the generic register/mesh building |
 | eduskuntatalo | Parliament House, Mannerheimintie 30 (J. S. Sirén 1931): Kalvola granite, 14 Corinthian columns, steps, wings, session hall, Hall of State, lobby, offices (ready for review) | feature/eduskuntatalo, agent | replaces the generic register building 1031902037; 1978 C building and Little Parliament stay generic |
 | hyvantoivonpuisto_south | Hyväntoivonpuisto south part (parcel 9622) as planned: paths, blue route, lawns, beds, heath, ~300 trees, playgrounds, stage, seat terraces, wetland (plan VIO 5806/1, Ramboll 4.10.2017) | merged | live; runs after hyvantoivonpuisto (pre_trees 12), only inside parcel 9622 |
+| underground | Helsinki underground from published sources: metro tunnels and 5 stations with entrance shafts, KEHU service tunnel + parking cavern, Kluuvi tunnel, Kamppi bus terminal, Mallaskatu tunnel, Suomenlinna service tunnel, Kaisantunneli | feature/underground, agent | ready for review (draft); carves only below ground, opens only at real portals/entrances |
 
 ## Ideas
 
