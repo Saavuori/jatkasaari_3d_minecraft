@@ -13,6 +13,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | rautatieasema | Helsinki Central railway station (Saarinen 1919) rebuilt from the register footprint, MFA plan, photos and the 2024 mesh: granite facades, clock tower, Lantern Carriers, main hall and side halls, presidential lounge, platform roofs, stair to Asematunneli | merged | live; stair to Asematunneli at x 2343-2347, z -598, floor y 59 |
 | ahdinranta | Ahdinranta beach and shore, Valtamerilaituri, outdoor exercise area (plan 32037/2, 28.1.2025) | feature/ahdinranta, agent | runs after future_jatkasaari, around the Ahdinallas basin |
 | l3_makasiini | L3 Makasiini, Tyynenmerenkatu 6 (Lars Sonck 1924 harbour warehouse, hybrid renovation by AFRY) | feature/l3_makasiini, agent | replaces the generic register/mesh building |
+| eduskuntatalo | Parliament House, Mannerheimintie 30 (J. S. Sirén 1931): Kalvola granite, 14 Corinthian columns, steps, wings, session hall, Hall of State, lobby, offices (ready for review) | feature/eduskuntatalo, agent | replaces the generic register building 1031902037; 1978 C building and Little Parliament stay generic |
 | hyvantoivonpuisto_south | Hyväntoivonpuisto south part (parcel 9622) as planned: paths, blue route, lawns, beds, heath, ~300 trees, playgrounds, stage, seat terraces, wetland (plan VIO 5806/1, Ramboll 4.10.2017) | merged | live; runs after hyvantoivonpuisto (pre_trees 12), only inside parcel 9622 |
 
 ## Ideas
