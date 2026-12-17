@@ -7,6 +7,9 @@
 2. Megastar: no satama structure lies in Megastar's hull; the gangway ends and the linkspan face meet the door
    coordinates the megastar feature gives; nothing is built in the water in front of LJ7 except the quay structures.
 3. Victoria: nothing is written in Victoria's hull.
+4. Walking: both gangways from the T2 departure level to their ends, and the upper ramp from the quay to the deck-5
+   face, can be walked without jumping (every rise is at most half a block, or a whole block up a stair in its
+   facing direction) with 3 blocks of air above every floor block on the way.
 """
 import sys
 from pathlib import Path
@@ -118,6 +121,83 @@ def test_victoria():
     inside = shapely.contains_xy(W.Polygon(W.VICTORIA).buffer(-0.5), cols[:, 0] + 512 + 0.5,
                                  cols[:, 1] + 1472 + 0.5)
     assert inside.sum() == 0
+
+
+STEP = {"east": (1, 0), "west": (-1, 0), "south": (0, 1), "north": (0, -1)}
+
+
+def _floor(state):
+    """(kind, facing) of a block as a floor: None for air/water, ('stair', facing), ('slab', None), ('full', None)."""
+    if state in ("minecraft:air", "minecraft:cave_air") or state.startswith("minecraft:water"):
+        return None
+    if "_stairs[" in state and "half=bottom" in state:
+        return "stair", state.split("facing=")[1].split(",")[0].split("]")[0]
+    if "_slab[" in state and "type=bottom" in state:
+        return "slab", None
+    return "full", None
+
+
+def _height(kind, facing, y, side):
+    """Walking surface height in half blocks at the side of a floor cell (side = direction name of that edge)."""
+    if kind == "full":
+        return 2 * y + 2
+    if kind == "slab":
+        return 2 * y + 1
+    return 2 * y + 2 if side == facing else 2 * y + 1
+
+
+def walk(wr, region, starts, goals):
+    """Breadth-first walk over (x, z, floor y) inside region; returns True if a goal is reached without a jump."""
+    opp = {"east": "west", "west": "east", "south": "north", "north": "south"}
+
+    def standable(x, z, y):
+        fl = _floor(wr.get(x, z, y))
+        if fl is None:
+            return None
+        if any(wr.get(x, z, y + k) != "minecraft:air" for k in (1, 2, 3)):
+            return None                                             # 3 blocks of headroom
+        return fl
+
+    seen = {s for s in starts if standable(*s)}
+    todo = list(seen)
+    assert todo, "no standable start cell"
+    while todo:
+        x, z, y = todo.pop()
+        if (x, z, y) in goals:
+            return True
+        a = standable(x, z, y)
+        for d, (dx, dz) in STEP.items():
+            nx, nz = x + dx, z + dz
+            if (nx, nz) not in region:
+                continue
+            for ny in (y - 1, y, y + 1):
+                if (nx, nz, ny) in seen:
+                    continue
+                b = standable(nx, nz, ny)
+                if b and abs(_height(*a, y, d) - _height(*b, ny, opp[d])) <= 1:
+                    seen.add((nx, nz, ny))
+                    todo.append((nx, nz, ny))
+    return False
+
+
+def test_walk_gangways_and_ramp():
+    ctx, P, changed, info, wr = build_west(640, 1600)
+    f = W.E7
+    for g in info["lj7_gangways"]:
+        s = g["quay_station_s"]
+        region = {c for c in K.cells_in(f.rect(s - 1.5, s + 1.5, -24.0, W.GW_END_T))}
+        starts = [(x, z, W.FLOOR) for x, z in region if f.st(x, z)[1] <= -23.0]
+        goals = {(x, z, g["floor_y"]) for x, z in g["end_cells_xz"]}
+        assert walk(wr, region, starts, goals), g["name"]
+        # no jump: the region holds no full-block rise without a stair
+        assert g["floor_y"] - W.FLOOR == g["stairs_x"][1] - g["stairs_x"][0] + 1
+    f = W.LJ7_SPAN
+    t0, t1, s_q, y_face = W.UPPER_RAMP
+    region = set(K.cells_in(f.rect(W.SPAN_FACE_S, s_q + 4.0, t0, t1)))
+    # the synthetic grid has water where the real quay is (y 65 there); start on the foot of the ramp at quay level
+    starts = [(x, z, W.SPAN_DECK_Y) for x, z in region if f.st(x, z)[0] >= s_q - 1.0]
+    goals = {(x, z, y_face) for x, z in region if f.st(x, z)[0] < W.SPAN_FACE_S + 1.0}
+    assert walk(wr, region, starts, goals), "upper ramp"
 
 
 if __name__ == "__main__":

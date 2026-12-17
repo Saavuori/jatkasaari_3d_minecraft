@@ -450,21 +450,30 @@ def gangway(wr, s, idx, door_floor, deck):
         st = f.st(*c)
         if abs(st[0] - s) > W - 0.6:
             side.add(c)
-    def fy_at(t):
-        """Floor: the departure level at the arm, rising along the bridge to the ship's door floor at the tower."""
-        if t <= -20.0:
-            return FLOOR
-        if t >= t_tower1:
-            return door_floor
-        return int(round(FLOOR + (door_floor - FLOOR) * (t + 20.0) / (t_tower1 + 20.0)))
+    # The floor climbs in whole-block stair steps (one stone brick stair per world x column, facing east,
+    # i.e. up toward the ship). Because the bridge runs mostly east (v = (0.88, 0.47)), a level that depends on x only
+    # keeps every north/south neighbour level and every east/west step a single stair rise.
+    rise = door_floor - FLOOR
+    xs_lo = max(c[0] for c in cells if f.st(*c)[1] <= -22.5)        # these stay at the departure level
+    xs_hi = min(c[0] for c in cells if f.st(*c)[1] >= t_tower1)     # from here on at the door floor
+    assert xs_hi - xs_lo >= rise, (xs_lo, xs_hi, rise)
+    x0 = xs_lo + (xs_hi - xs_lo - rise) // 2
 
+    def fy_of(x):
+        """Floor block y of a world column: the departure level at the arm, the door floor at the tower."""
+        return FLOOR + min(max(x - x0, 0), rise)
+
+    stair = K.stairs("east", "stone_brick_stairs")
     for (x, z) in cells:
         st = f.st(x, z)
         tele = st[1] > t_tower1
-        fy = fy_at(st[1])
+        fy = fy_of(x)
         for y in range(FLOOR, fy):
-            wr.set(x, z, y, "light_gray_concrete")            # the bridge's rising floor (stepped)
-        wr.set(x, z, fy, "gray_concrete" if tele else "smooth_stone")
+            wr.set(x, z, y, "light_gray_concrete")            # the bridge's rising floor
+        if fy > fy_of(x - 1) and (x, z) not in side:
+            wr.set(x, z, fy, stair)                            # one stair per rise of 1
+        else:
+            wr.set(x, z, fy, "gray_concrete" if tele else "smooth_stone")
         if (x, z) in side:
             wr.set(x, z, fy + 1, "white_concrete" if tele else K.GLASS)
             wr.set(x, z, fy + 2, K.GLASS)
@@ -472,7 +481,7 @@ def gangway(wr, s, idx, door_floor, deck):
             wr.set(x, z, fy + 4, "white_concrete")
         else:
             for y in range(fy + 1, fy + 4):
-                wr.set(x, z, y, K.AIR)
+                wr.set(x, z, y, K.AIR)                        # 3 blocks of headroom above every step
             wr.set(x, z, fy + 4, "white_concrete" if tele else "light_gray_concrete")
         if st[1] > GW_END_T - 1.0:
             end.append((x, z))
@@ -492,12 +501,13 @@ def gangway(wr, s, idx, door_floor, deck):
             c = tuple(math.floor(v) for v in f.w(ss, tt))
             g = wr.gy(*c)
             corner = abs(tt - t_tower0) < 0.6 or abs(tt - t_tower1) < 0.6
-            for y in range(g + 1, fy_at(tt)):
+            fy = fy_of(c[0])
+            for y in range(g + 1, fy):
                 if corner:
                     wr.set(c[0], c[1], y, "green_concrete")
                 elif (y - g) % 4 == 0:
                     wr.set(c[0], c[1], y, "green_concrete")
-            wr.set(c[0], c[1], fy_at(tt) - 1, "green_concrete")
+            wr.set(c[0], c[1], fy - 1, "green_concrete")
     # crane rail along the quay for the tower (painted on the ground) and a stair to the tower top
     for ss in np.arange(s - 10, s + 10.01, 1.0):
         for tt in (t_tower0 - 0.5, t_tower1 + 0.5):
@@ -513,7 +523,7 @@ def gangway(wr, s, idx, door_floor, deck):
             "end_box": [min(ex), min(ez), max(ex), max(ez)], "end_line_xz": [[round(v, 1) for v in f.w(s - W, GW_END_T)],
                                                                   [round(v, 1) for v in f.w(s + W, GW_END_T)]],
             "floor_y": door_floor, "opening_y": [door_floor + 1, door_floor + 3], "arm_floor_y": FLOOR,
-            "direction_to_ship": [0.8824, 0.4706]}
+            "stairs_x": [x0 + 1, x0 + rise], "stair_state": stair, "direction_to_ship": [0.8824, 0.4706]}
 
 
 def linkspan_lj7(wr):
@@ -572,16 +582,38 @@ def linkspan_lj7(wr):
     # upper-deck ramp from the quay up to the gantry
     t0, t1, s_q, y_face = UPPER_RAMP
     g0 = SPAN_DECK_Y
-    for x, z in K.cells_in(f.rect(SPAN_FACE_S, s_q, t0, t1)):
+    # The ramp descends in half-block (slab) steps. It runs mostly north-south (u = (0.47, -0.88)), so its level
+    # depends on the world z only: every east/west neighbour is level and every north/south step is at most half a
+    # block, walkable and drivable without jumping.
+    cells = K.cells_in(f.rect(SPAN_FACE_S, s_q, t0, t1))
+    z_top = min(z for x, z in cells if f.st(x, z)[0] <= SPAN_LEN)      # from here on the deck-5 level
+    z_foot = max(z for x, z in cells if f.st(x, z)[0] >= s_q - 1.0)    # from here on the quay
+    n = 2 * (y_face - g0)                                             # half steps from the quay to the deck
+
+    def half_steps(z):
+        return min(max((z - z_foot) * n // (z_top - z_foot), 0), n)
+
+    for x, z in cells:
         s, t = f.st(x, z)
-        y = y_face if s <= SPAN_LEN else int(round(y_face - (y_face - g0) * (s - SPAN_LEN) / (s_q - SPAN_LEN)))
-        if y <= wr.gy(x, z):
+        L = half_steps(z)
+        yb = g0 + L // 2                                              # top full block
+        edge = abs(t - t0) <= 1 or abs(t - t1) <= 1
+        if yb > wr.gy(x, z):
+            wr.set(x, z, yb, "yellow_concrete" if edge else "gray_concrete")
+        top = yb
+        if L % 2:
+            top = yb + 1
+            wr.set(x, z, top, K.SLAB_LOW)                             # the half step
+        if top <= wr.gy(x, z):
             continue
-        wr.set(x, z, y, "gray_concrete" if abs(t - t0) > 1 and abs(t - t1) > 1 else "yellow_concrete")
-        if abs(t - t0) <= 0.8 or abs(t - t1) <= 0.8:
-            wr.set(x, z, y + 1, K.bars())
-        if s > SPAN_LEN and int(s) % 8 == 4 and (abs(t - t0) <= 0.8 or abs(t - t1) <= 0.8):
-            for yy in range(max(y - 12, 50), y):
+        rail = abs(t - t0) <= 0.8 or abs(t - t1) <= 0.8
+        for yy in range(top + 1, top + 4):
+            if not (rail and yy == top + 1):
+                wr.set(x, z, yy, K.AIR)                               # 3 blocks of headroom
+        if rail:
+            wr.set(x, z, top + 1, K.bars())
+        if s > SPAN_LEN and int(s) % 8 == 4 and rail:
+            for yy in range(max(yb - 12, 50), yb):
                 if wr.get(x, z, yy) in ("minecraft:air", "minecraft:water[level=0]"):
                     wr.set(x, z, yy, "light_gray_concrete")
     # painted berth name on the deck, readable from the land

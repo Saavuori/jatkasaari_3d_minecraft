@@ -37,9 +37,11 @@ West Harbour
 - **East arm** (the T2 end of tube `103303985L`, M): raised glass corridor on columns, floor y 74.
 - **LJ7 gangways** (positions M from the ortho and the megastar door coordinates): glazed bridge from the arm, a green
   steel tower on the quay (green: Victoria research / photos), telescopic end at the hull. The floor rises along the
-  bridge from the departure level (74) to the door floor (stepped; walking it needs jumps).
+  bridge from the departure level (74) to the door floor in stone brick stairs, one rise of 1 per block with
+  3 blocks of headroom (G: a real gangway is a smooth slope; stairs are the walkable Minecraft equivalent).
 - **LJ7 linkspan** (position M from the ortho, 26 m wide deck G): lower deck y 65 to the stern doors of deck 3, upper
-  ramp level at y 72 over the lower deck, descending to the quay (G), lifting gantry with four towers.
+  ramp level at y 72 over the lower deck, descending to the quay in half-block slab steps (G), lifting gantry with
+  four towers.
 - Quay furniture on LJ5-LJ8 and Hernesaari LHB, LHC, LHD: coping, bollards (every 13 m on ferry quays, 15 m on the
   cruise quays, every fourth a storm bollard, G spacing within the card range), rubber fenders every 10 m, ladders every
   50 m, quay light masts (OSM masts M at West Harbour; 60 m spacing on LJ5 / Hernesaari G), painted berth names.
@@ -95,6 +97,5 @@ view; `*_side.png`: model elevations. `review.png` from `scripts/check.py satama
 - The base map's sea edge on LJ6 and along EO2 (Olympia) lies about 20-35 m seaward of the quay edge seen in the
   orthophoto (the moored ships seem to have become land in the base terrain). The quay furniture follows the model's
   edge, so it stays consistent with the terrain; fixing the edge is a base-map change.
-- The gangway floors rise 6 and 12 blocks along the bridges in steps (no stair blocks): walkable only by jumping.
 - Interiors are generic layouts built from the published descriptions (no floor plans found).
 - Sign texts need block-entity support in the pipeline; review colours for sign blocks are missing (magenta).
