@@ -1,0 +1,8 @@
+id = "jatka_interiors"
+title = "Jätkäsaari interiors: Länsisatamankatu 39 B rebuilt inside from its published floor plans"
+phase = "landmark"
+order = 95
+area = [766, 1227, 823, 1257]
+entry = "feature:build"
+status = "live"
+sources = ["features/jatka_interiors/research.md", "data/raw/jatka_interiors/ (sales brochures, see research.md)"]
