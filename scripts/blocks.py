@@ -112,10 +112,27 @@ EXTRA_RGB = {"deepslate_bricks": (70, 70, 71), "light_blue_stained_glass": (102,
              "iron_bars": (90, 90, 95), "lantern": (220, 170, 80), "oak_door": (140, 110, 60),
              "ladder": (130, 100, 60), "oak_log": (100, 80, 50), "birch_log": (210, 205, 195),
              "spruce_log": (60, 45, 30), "bedrock": (80, 80, 80), "air": (0, 0, 0), "light": (0, 0, 0)}
+# review colours for feature blocks (megastar, rautatieasema, eduskuntatalo reports, 2026-12-17)
+EXTRA_RGB.update({
+    "acacia_stairs": (168, 90, 50), "azalea": (100, 125, 50), "birch_fence": (192, 175, 121), "birch_stairs": (192, 175, 121),
+    "birch_trapdoor": (207, 194, 157), "black_carpet": (20, 21, 25), "blue_carpet": (53, 57, 157), "blue_wool": (53, 57, 157),
+    "brown_carpet": (114, 71, 40), "brown_wool": (114, 71, 40), "cake": (230, 220, 210), "cyan_carpet": (21, 137, 145),
+    "cyan_wool": (21, 137, 145), "dark_oak_stairs": (66, 43, 20), "dark_oak_trapdoor": (66, 43, 20), "dark_prismarine_stairs": (51, 91, 75),
+    "flowering_azalea": (110, 125, 60), "gold_block": (246, 208, 61), "gray_carpet": (62, 68, 71), "gray_wool": (62, 68, 71),
+    "green_carpet": (84, 109, 27), "green_stained_glass": (102, 127, 51), "hay_block": (166, 136, 38), "iron_door": (200, 200, 200),
+    "light_blue_carpet": (58, 175, 217), "light_blue_wool": (58, 175, 217), "light_gray_carpet": (142, 142, 134), "light_gray_wool": (142, 142, 134),
+    "lightning_rod": (200, 120, 90), "lime_concrete": (94, 169, 24), "lime_wool": (112, 185, 25), "lodestone": (147, 149, 152),
+    "melon": (111, 144, 30), "oak_stairs": (162, 130, 78), "oak_trapdoor": (162, 130, 78), "orange_wool": (240, 118, 19),
+    "oxidized_cut_copper": (79, 153, 126), "oxidized_cut_copper_slab": (79, 153, 126), "oxidized_cut_copper_stairs": (79, 153, 126), "pink_wool": (237, 141, 172),
+    "polished_blackstone_button": (53, 48, 56), "polished_blackstone_slab": (53, 48, 56), "polished_blackstone_stairs": (53, 48, 56), "pumpkin": (198, 118, 24),
+    "purple_carpet": (121, 42, 172), "purple_concrete": (100, 31, 156), "quartz_stairs": (236, 230, 223), "red_wool": (161, 39, 34),
+    "smoker": (90, 86, 80), "spruce_trapdoor": (114, 84, 48), "white_carpet": (234, 236, 237), "white_stained_glass": (240, 240, 240),
+    "yellow_carpet": (249, 198, 39), "yellow_wool": (249, 198, 39),
+})
 SUFFIX_BASE = {"polished_deepslate_slab": "polished_deepslate", "polished_andesite_slab": "polished_andesite",
                "stone_brick_slab": "stone_bricks", "spruce_slab": "spruce_planks",
                "smooth_stone_slab": "smooth_stone", "andesite_slab": "andesite", "andesite_wall": "andesite",
-               "spruce_stairs": "spruce_planks", "stone_brick_stairs": "stone_bricks",
+               "spruce_stairs": "spruce_planks", "dark_oak_stairs": "dark_oak_planks", "stone_brick_stairs": "stone_bricks",
                "smooth_quartz_stairs": "smooth_quartz", "smooth_quartz_slab": "smooth_quartz"}
 
 

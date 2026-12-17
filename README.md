@@ -3,8 +3,8 @@
 **[▶ Project page with a live 3D view of the world](https://saavuori.github.io/jatkasaari_3d_minecraft/)**: fly over Jätkäsaari in your browser.
 
 A 1:1 Minecraft Java world of central Helsinki, built automatically from the City of Helsinki's open data.
-Every block is one metre. The world covers 4.6 × 3.8 km, from Jätkäsaari through the city centre to
-Katajanokka, and every one of about 3,500 buildings stands where it stands in reality, at its real height.
+Every block is one metre. The world covers 7.8 × 4.2 km, from Lauttasaari and Jätkäsaari through the city centre to
+Katajanokka, and every building stands where it stands in reality, at its real height.
 
 Jätkäsaari is still being built in 2026: much of it is building sites in the aerial photos. In this world it
 is **finished as the city has planned it**. The blocks, parks, schools and shores come from the zoning plans,
@@ -67,7 +67,7 @@ upgrade them when they load.
 The world is a set of region files (`r.X.Z.mca`, 72 files, about 290 MB). Get them by building the world
 (see *Build it yourself*). The files end up in `out/region/`.
 
-Wherever you put the world, use a **void (empty) world** for it: anything outside the 4.6 × 3.8 km box would
+Wherever you put the world, use a **void (empty) world** for it: anything outside the 7.8 × 4.2 km box would
 otherwise be generated as normal terrain next to the city.
 
 ### Single player
@@ -148,7 +148,7 @@ The world uses the Helsinki map grid, EPSG:3879:
 - z = 6672500 − N
 - y = 62 + height above sea level in metres. The sea surface is at y 62.
 
-The data box is x 0…4599 and z −1500…2299. To find a real place, read its coordinates in
+The data box is x −3200…4599 and z −1500…2699 (Lauttasaari has negative x). To find a real place, read its coordinates in
 [kartta.hel.fi](https://kartta.hel.fi) and convert them.
 
 ### Growing the world
