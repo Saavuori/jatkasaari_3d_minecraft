@@ -222,7 +222,7 @@ used only as references while modelling and are not in this repository.
 - Buildings finished after 2024 outside the hand-made features are simple storey blocks.
 - Park trees reflect 2024. Street trees missing from OpenStreetMap are missing here too.
 - Hills are 1-block terraces, and rocky slopes become small cliffs.
-- There are no metro or service tunnels.
+- Tunnels (feature `underground`) follow OpenStreetMap lines; depths that are not published (KEHU, Kluuvi, the Suomenlinna service tunnel, the west end of the metro) are estimates. Utility tunnels, shelters and car-park caverns without public plans are left out.
 - Hietalahti shipyard has its halls and quays, but no ships or cranes.
 - Ordinary buildings have empty floors inside. Only some features have rooms.
 - Planned areas follow the plans as published in 2026. What is finally built will differ in details.
