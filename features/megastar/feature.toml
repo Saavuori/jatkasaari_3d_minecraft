@@ -1,0 +1,8 @@
+id = "megastar"
+title = "M/S Megastar (Tallink) at West Terminal 2, berth LJ7"
+phase = "landmark"
+order = 35                         # after victoria (30); the ship is written over the base map's water
+area = [851, 1758, 972, 1957]      # measured by check.py (+2)
+entry = "feature:build"
+status = "draft"
+sources = ["features/megastar/research.md", "https://www.tallink.com/on-board/fleet/megastar"]
