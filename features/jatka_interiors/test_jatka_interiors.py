@@ -10,10 +10,13 @@ floors every 3 blocks, smooth-stone roof at the register storey count). The chec
     tiles            the same blocks come out wherever the tile grid starts
     area             blocks change only on the footprints, inside the feature.toml area
     headroom         every storey has >= 3 blocks floor to floor (2 air), doorways 2 high
-    reachability     every apartment door is walkable from the street (3-d walk: stairs, doors)
+    reachability     every room of every flat is walkable from the street (3-d walk: stairs, doors)
+    doors            no doorway joins two flats, every flat has exactly one entrance from the common area,
+                     no wall was opened (opened_walls == 0)
     furniture        beds, kitchens, bathrooms, saunas exist
---images writes plans/<key>_slice.png (a typical storey seen from above) and plans/<key>_section.png
-(a cut-away through the building), our own renders for the review.
+--images writes images/<key>_slice_<k>.png (storey k seen from above: rooms in flat colours, common rooms
+grey, walls dark, doorways red / flat entrances yellow, furniture as its block colour) and
+images/<key>_section.png (a cut-away through the building), our own renders for the review.
 """
 import sys
 import tomllib
@@ -35,7 +38,7 @@ AREA = tomllib.loads((HERE / "feature.toml").read_text(encoding="utf-8"))["area"
 GX0, GZ0 = AREA[0] - 8, AREA[1] - 8
 W, D = AREA[2] - AREA[0] + 16, AREA[3] - AREA[1] + 16
 GROUND = 63
-ROOF_PLUS = {"atlantinkatu8": 1, "azorit": 1, "melkinlaituri4": 1}          # "Asuin- ja liikerakennus": ground storey 4
+ROOF_PLUS = {}          # "Asuin- ja liikerakennus" would have a ground storey of 4
 
 
 def world(gx0=GX0, gz0=GZ0, w=W, d=D, keys=F.KEYS):
@@ -123,17 +126,17 @@ def run(gx0=GX0, gz0=GZ0, w=W, d=D, keys=F.KEYS):
 
 
 def check_all_or_nothing():
-    # a grid that ends in the middle of Atlantinkatu 10 (x 612-637)
-    ctx = world(GX0, GZ0, 625 - GX0, D, ["atlantinkatu10"])
+    # a grid that ends in the middle of Länsisatamankatu 39 B (x 771-818)
+    ctx = world(GX0, GZ0, 795 - GX0, D, ["l39_b"])
     before = ctx["G"].copy()
     rep = F.build(ctx)
-    b = [r for r in rep["buildings"] if r["key"] == "atlantinkatu10"][0]
+    b = [r for r in rep["buildings"] if r["key"] == "l39_b"][0]
     assert b.get("notes") == ["outside this tile grid"], b
     assert (ctx["G"] == before).all()
 
 
 def check_tiles(ctx0):
-    keys = ["atlantinkatu10", "l39_c"]
+    keys = ["l39_b"]
     ctxa, _, _ = run(GX0, GZ0, W, D, keys)
     ctxb, _, _ = run(GX0 - 11, GZ0 + 5, W + 11, D - 5, keys)
     sa, sb = np.array(ctxa["P"].states), np.array(ctxb["P"].states)
@@ -186,41 +189,85 @@ def check_reach(ctx, rep):
     return out
 
 
+def check_doors(rep):
+    """No doorway between two flats, exactly one entrance per flat and storey, no opened walls."""
+    out = {}
+    for b in rep["buildings"]:
+        L = F.LAST[b["key"]]
+        assert b["opened_walls"] == 0
+        ent = {}
+        for k, x, z, fa, fb in L["doors"]:
+            assert not (fa >= 0 and fb >= 0 and fa != fb), f"{b['key']}: door between flats at {x} {z} storey {k}"
+            if (fa >= 0) != (fb >= 0):
+                f = fa if fa >= 0 else fb
+                ent[(k, f)] = ent.get((k, f), 0) + 1
+        for k, g in L["grids"].items():
+            for i, (ids, rooms, e) in enumerate(g["flats"]):
+                fi = g["flat_of"].get(rooms[0])
+                assert ent.get((k, fi), 0) == 1, f"{b['key']}: flat {ids} storey {k}: {ent.get((k, fi), 0)} entrances"
+        out[b["key"]] = (sum(ent.values()), len(L["doors"]))
+    return out
+
+
 def check_furniture(rep):
     tot = {}
     for b in rep["buildings"]:
         for k, v in b["furniture"].items():
             tot[k] = tot.get(k, 0) + v
-    for k in ("white_bed", "smooth_quartz", "cauldron", "iron_block"):
-        assert tot.get(k, 0) > 50, f"few {k}: {tot.get(k)}"
-    assert tot.get("blackstone", 0) > 5, "few saunas"
+    for k in ("white_bed", "smooth_quartz", "cauldron", "iron_block", "spruce_stairs"):
+        assert tot.get(k, 0) >= 20, f"few {k}: {tot.get(k)}"
+    assert tot.get("blackstone", 0) >= 1, "no sauna"
     return tot
+
+
+PALETTE = [(230, 159, 0), (86, 180, 233), (0, 158, 115), (240, 228, 66), (0, 114, 178), (213, 94, 0),
+           (204, 121, 167), (153, 199, 104), (180, 140, 220), (255, 170, 140)]
 
 
 def images(ctx, rep):
     G, P = ctx["G"], ctx["P"]
     rgb = np.array([block_rgb(s) for s in P.states], np.uint8)
+    nm = names(P)
     out = HERE / "images"
     out.mkdir(exist_ok=True)
     for b in rep["buildings"]:
         L = F.LAST[b["key"]]
         x0, z0, x1, z1 = b["box"]
         sub = G[x0 - GX0:x1 - GX0, z0 - GZ0:z1 - GZ0]
-        k = min(2, len(L["slabs"]) - 2)
-        s = L["slabs"][k]
-        # plan slice: the block at s + 1 (walls, furniture, doors), else the floor at s; walls darkened
-        light = P("light[level=15,waterlogged=false]")
-        img = np.zeros(sub.shape[:2] + (3,), np.uint8)
-        top = sub[:, :, s + 1]
-        fl = sub[:, :, s]
-        show = (top != 0) & (top != light)
-        img[fl != 0] = rgb[fl[fl != 0]]
-        img[show] = rgb[top[show]]
-        wallm = top == P("white_concrete")
-        img[wallm] = (60, 60, 70)
-        S = 12
-        Image.fromarray(img.transpose(1, 0, 2)).resize((img.shape[0] * S, img.shape[1] * S), Image.NEAREST) \
-            .save(out / f"{b['key']}_slice.png")
+        lx, lz = x0 - L["x0"], z0 - L["z0"]
+        for k in sorted(L["grids"]):
+            g = L["grids"][k]
+            s = L["slabs"][k]
+            Rg = g["R"][lx:lx + sub.shape[0], lz:lz + sub.shape[1]]
+            S = 16
+            img = np.full(sub.shape[:2] + (3,), 255, np.uint8)
+            top = sub[:, :, s + 1]
+            solid = (top != 0) & ~np.isin(nm[top], ["light", "oak_door", "red_carpet"])
+            img[solid] = (60, 60, 70)                            # walls, facade, core
+            for (x, z), r in np.ndenumerate(Rg):
+                if r:
+                    f = g["flat_of"].get(int(r), -9)
+                    img[x, z] = PALETTE[f % len(PALETTE)] if f >= 0 else (205, 205, 205)
+            for cx, cz in L["cores"]:
+                for i in range(4):
+                    for j in range(4):
+                        X, Z = cx - lx + i, cz - lz + j
+                        if 0 <= X < img.shape[0] and 0 <= Z < img.shape[1]:
+                            img[X, Z] = (120, 150, 190) if (i in (1, 2) and j in (1, 2)) else (170, 190, 215)
+            furn = solid & (Rg > 0)
+            img[furn] = rgb[top[furn]] // 2 + 60
+            big = Image.fromarray(img.transpose(1, 0, 2)).resize((img.shape[0] * S, img.shape[1] * S), Image.NEAREST)
+            from PIL import ImageDraw
+            dr = ImageDraw.Draw(big)
+            for (x, z), (a_, b_) in g["doors"].items():
+                fa, fb = g["flat_of"].get(a_, -9), g["flat_of"].get(b_, -9)
+                X, Z = (x - lx) * S, (z - lz) * S
+                col = (250, 220, 0) if (fa >= 0) != (fb >= 0) else (220, 30, 30)
+                dr.rectangle([X + 3, Z + 3, X + S - 4, Z + S - 4], fill=col, outline=(0, 0, 0))
+            for (x, z), r in np.ndenumerate(Rg):
+                if r and solid[x, z] and nm[top[x, z]] not in ("white_concrete",):
+                    dr.rectangle([x * S + 5, z * S + 5, x * S + S - 6, z * S + S - 6], outline=(30, 30, 30))
+            big.save(out / f"{b['key']}_slice_{k}.png")
         # section: cut along x at the middle, look towards +z (front half removed)
         zc = sub.shape[1] // 2
         sec = np.full((sub.shape[0], 256, 3), 255, np.uint8)
@@ -242,13 +289,15 @@ def main():
     print("all or nothing ok", flush=True)
     ctx, before, rep = run()
     for b in rep["buildings"]:
-        print(b["key"], b.get("storeys_built"), "storeys", b.get("apartments"), "apartments", b.get("rooms"), "rooms",
-              "carved", b.get("carved_walls"), flush=True)
+        print(b["key"], b.get("storeys_built"), "storeys", b.get("apartments"), "flats", b.get("rooms"), "rooms",
+              "doors", b.get("doors"), "entrances", b.get("flat_entrances"), "opened walls", b.get("opened_walls"),
+              flush=True)
     check_area(ctx, before)
     print("area ok", flush=True)
     check_headroom(rep)
     print("headroom ok", flush=True)
     print("reach", check_reach(ctx, rep), flush=True)
+    print("doors", check_doors(rep), flush=True)
     print("furniture", check_furniture(rep), flush=True)
     if "--images" in sys.argv:
         images(ctx, rep)

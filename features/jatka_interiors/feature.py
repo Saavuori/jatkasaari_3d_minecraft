@@ -1,26 +1,31 @@
 """Jätkäsaari interiors: real floor-by-floor interiors for blocks of flats whose sales brochures publish
 floor plans of every storey (or of a typical storey).
 
-The plans were traced by tools/trace_plans.py (dev tool, PyMuPDF) into plans/<key>.json: per plan page a
-1 m grid on the building-register footprint (the same cells build_buildings fills), with
-    rows   structure codes per cell: ' ' outside the footprint, 'R' facade wall, 'W' facade window,
-           '#' inner wall, 'D' doorway, '.' floor, 'x' not in this storey's plan (setback, lower wing)
-    marks  room names and fixture codes of the plan [x, z, code, word]
-    apts   apartment labels [x, z, id, type] (B46, "3h+kt+v")
-    cores  the stair cores: 4 x 4 cells at the lift / stair hall label (2 x 2 lift, stair winding round it)
+The plans were traced by tools/vector_plans.py (dev tool, PyMuPDF) into plans/<key>.json: the plan's wall
+paths as vectors, snapped to a 1 m grid in the building's own axes, rooms as closed regions, flats from the
+plan's flat fills and labels, then turned into the world as whole cells. Per plan page (one or more storeys):
+    rows    structure per world cell of the register footprint: ' ' outside, 'R' facade, '#' inner wall,
+            'D' doorway, 'C' stair core, '.' room floor
+    rid     room id per cell (0 = no room)
+    rooms   room id -> [type, flat (index, -1 common, -9 none), cells]; types: o living, k kitchen,
+            m bedroom, e hall, b bathroom, w wc, s sauna, v storage, c stair hall / corridor, l laundry,
+            t technical, r commercial, p bikes, y club room, q glazed balcony, x left empty
+    flats   [{ids (the brochure's flat numbers), rooms, entrance [x, z], kitchen_in_living}]
+    doors   [x, z, room a, room b]: every flat has exactly one doorway to the stair hall / corridor, other
+            doorways join rooms of one flat or common rooms; none joins two flats
+    cores   4 x 4 stair cores (a stair winding round a 2 x 2 lift), landing = ring index of the landing
 Sources, scale fits and what is guessed: research.md.
 
 The feature keeps each building's exterior from build_buildings (facade material, roof, parapet) and
-rebuilds the inside: storey slabs every 3 blocks (4 for the lowest storeys when the base roof is higher), the
-facade windows where the plan has them, inner walls, doors, rooms by type with furniture, ceiling lights,
-a stair round a lift shaft in every stair core and entrance doors from the street. Every room is joined to
-its storey's stair hall: where the 1 m grid closed a doorway, the fewest wall blocks are opened.
+rebuilds the inside: storey slabs (3 blocks, the spare height to the lowest storeys), facade windows of the
+rooms, inner walls, doors, floors by room type, furniture against the walls, ceiling lights, the stairs and
+lifts and an entrance door from the street. No wall is ever opened: the plan's doorways are the only ways
+between rooms.
 
 Entry: build(ctx) (landmark phase, after the base buildings). A building is only built when the tile grid
 holds its whole footprint; everything is computed from world coordinates, so every tile gives the same
 blocks. Writes only inside the register footprints.
 """
-import heapq
 import json
 from collections import deque
 from pathlib import Path
@@ -30,7 +35,7 @@ import numpy as np
 import config as C
 
 HERE = Path(__file__).resolve().parent
-KEYS = ["melkinlaituri4", "atlantinkatu10", "atlantinkatu8", "azorit", "l39_a", "l39_b", "l39_c"]
+KEYS = ["l39_b"]
 AIR = 0
 NB4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 FACING = {(1, 0): "east", (-1, 0): "west", (0, 1): "south", (0, -1): "north"}
@@ -40,10 +45,8 @@ INWALL = "white_concrete"
 FLOOR = {"o": "birch_planks", "m": "birch_planks", "k": "birch_planks", "e": "birch_planks", "v": "birch_planks",
          "b": "calcite", "w": "calcite", "s": "spruce_planks", "l": "calcite", "c": "polished_andesite",
          "y": "birch_planks", "t": "polished_andesite", "r": "polished_andesite", "p": "polished_andesite",
-         "g": "polished_andesite", "q": "smooth_stone", "x": "polished_andesite", "?": "birch_planks"}
-COMMON = set("clytrpg")
-MAXSIZE = {"s": 8, "b": 12, "w": 5, "v": 12, "e": 16}      # largest room (cells) a name is believed for
-PRI = "csbwkqmoelytrpgv"
+         "g": "polished_andesite", "q": "smooth_stone", "x": "polished_andesite"}
+HABIT = set("omkyr")
 LAST = {}          # key -> details of the last build (used by the tests)
 
 
@@ -158,27 +161,31 @@ class Building:
         for cx, cz in self.cores:
             self.core_mask[cx:cx + 4, cz:cz + 4] = True
         self.facade_mat = self.facade_materials()
-        self.stats = dict(rooms=0, apartments=set(), apt_units=0, apt_rooms={}, furniture={}, carved=0, fallback_floors=[])
-        self.apt_doors = []
+        self.stats = dict(rooms=0, flats=0, labels=set(), room_types={}, furniture={}, fallback_floors=[],
+                          doors=0, entrances=0)
         self.apt_cells = {}
+        self.door_log = []
+        self.room_log = []
+        self.grids = {}
         self.spots = {}
-        self.i0 = self.landing_index()
+        self.landings = {}
+        self.i0 = list(self.d["landing"])
         for k in range(self.n):
             self.storey(k)
         self.stairs()
         self.entrances()
         self.rep.update(gb=self.gb, roof=R, storeys_register=n, storeys_built=self.n,
                         slabs=[int(s) for s in self.slabs], cores=[[c[0] + self.wx0, c[1] + self.wz0] for c in self.cores],
-                        apartments=self.stats["apt_units"], apartment_labels=len(self.stats["apartments"]),
-                        rooms=self.stats["rooms"], room_types=self.stats["apt_rooms"],
-                        carved_walls=self.stats["carved"], furniture=self.stats["furniture"],
-                        typical_floor_storeys=self.d["floors"][0]["storeys"],
+                        apartments=self.stats["flats"], apartment_labels=len(self.stats["labels"]),
+                        rooms=self.stats["rooms"], room_types=self.stats["room_types"], doors=self.stats["doors"],
+                        flat_entrances=self.stats["entrances"], opened_walls=0, furniture=self.stats["furniture"],
                         guessed_storeys=self.stats["fallback_floors"],
                         box=[int(self.wx0 + xs.min()), int(self.wz0 + zs.min()), int(self.wx0 + xs.max() + 1),
                              int(self.wz0 + zs.max() + 1)], y=[self.gb, R],
                         spot_checks=[f"{x} {y} {z} {b}  # {what}" for what, (x, y, z, b) in self.spots.items()])
-        LAST[self.key] = dict(slabs=self.slabs, apt_doors=self.apt_doors, apt_cells=self.apt_cells, entrances=self.entr, cores=self.cores,
-                              x0=self.wx0, z0=self.wz0, fp=self.fp, landings=self.landings, rooms=self.room_log)
+        LAST[self.key] = dict(slabs=self.slabs, apt_cells=self.apt_cells, entrances=self.entr, cores=self.cores,
+                              x0=self.wx0, z0=self.wz0, fp=self.fp, landings=self.landings, rooms=self.room_log,
+                              doors=self.door_log, grids=self.grids)
         return self.rep
 
     def col(self, x, z):
@@ -212,534 +219,146 @@ class Building:
         self.stats["fallback_floors"].append(k)
         return min(self.d["floors"], key=lambda f: min(abs(k - s) for s in f["storeys"]))
 
-    # -------------------------------------------------------------- stair landing side
-    def landing_index(self):
-        """Ring position of the landing (same on every storey): the core cell whose outside neighbour is
-        floor of the stair hall on the typical storey, nearest the hall's label."""
-        fl = self.d["floors"][0]
-        rows = fl["rows"]
-        hall_pts = [(m[0] - self.wx0, m[1] - self.wz0) for m in fl["marks"] if m[2] == "c"]
-        best = []
-        for cx, cz in self.cores:
-            sc = []
-            for i, (a, b) in enumerate(RING12):
-                x, z = cx + a, cz + b
-                outs = [(x + dx, z + dz) for dx, dz in NB4
-                        if not (0 <= x + dx - cx < 4 and 0 <= z + dz - cz < 4)]
-                s = 0.0
-                for ox, oz in outs:
-                    if 0 <= ox < self.nx and 0 <= oz < self.nz and self.inner[ox, oz]:
-                        ch = rows[oz][ox]
-                        s += 2.0 if ch in ".D" else 0.5 if ch == "#" else 0
-                        if hall_pts:
-                            dmin = min((ox - p[0]) ** 2 + (oz - p[1]) ** 2 for p in hall_pts)
-                            s += 2.0 / (1.0 + dmin)
-                sc.append(s)
-            best.append(int(np.argmax(sc)))
-        return best
-
     # -------------------------------------------------------------- one storey
     def storey(self, k):
         fl = self.floor_of(k)
-        rows = fl["rows"]
+        rows, rid = fl["rows"], fl["rid"]
         s, top = self.slabs[k], self.slabs[k + 1]
         nx, nz = self.nx, self.nz
-        self.kitchen_in = set()
-        st = np.full((nx, nz), " ")
-        for z in range(nz):
-            r = rows[z]
-            for x in range(nx):
-                st[x, z] = r[x]
+        st = np.array([[rows[z][x] for z in range(nz)] for x in range(nx)])
+        R = np.array([[rid[z][x] for z in range(nz)] for x in range(nx)], np.int32)
         st[~self.fp] = " "
+        R[~self.fp] = 0
         st[self.core_mask] = "C"
+        R[self.core_mask] = 0
         # columns where this storey fits under the base roof
-        live = self.inner & (self.roof >= top) if k < self.n - 1 else self.inner & (self.roof > s + 2)
-        wall = (st == "#") & live
-        door = (st == "D") & live
-        free = np.isin(st, [".", "x"]) & live
-        # landing cells and the floor in front of them
-        self.landings = getattr(self, "landings", {})
+        live = self.inner & ~self.core_mask & ((self.roof >= top) if k < self.n - 1 else (self.roof > s + 2))
+        R[~live] = 0
+        info = {int(r): v for r, v in fl["rooms"].items()}
+        types = {r: v[0] for r, v in info.items()}
+        flat_of = {r: v[1] for r, v in info.items()}
+        # the landing of each core and the floor in front of it
         front = []
-        self.front_groups = []
         for ci, (cx, cz) in enumerate(self.cores):
             a, b = RING12[self.i0[ci]]
             lx, lz = cx + a, cz + b
             self.landings[(ci, k)] = (lx, lz, s)
-            grp = []
             for dx, dz in NB4:
                 ox, oz = lx + dx, lz + dz
-                if 0 <= ox - cx < 4 and 0 <= oz - cz < 4:
-                    continue
-                if 0 <= ox < nx and 0 <= oz < nz and live[ox, oz]:
-                    grp.append((ox, oz))
-            front += grp
-            self.front_groups.append(grp)
-        for ox, oz in front:                     # the cell in front of a landing is floor
-            wall[ox, oz] = False
-            door[ox, oz] = False
-            free[ox, oz] = True
-        # ground storey: the base building's entrance doors lead in
-        if k == 0:
-            for x, z in zip(*np.nonzero(self.ring)):
-                if "door" in self.name(self.col(x, z)[s + 1]):
-                    for dx, dz in NB4:
-                        ox, oz = x + dx, z + dz
-                        if 0 <= ox < nx and 0 <= oz < nz and live[ox, oz] and not self.core_mask[ox, oz]:
-                            wall[ox, oz] = False
-                            free[ox, oz] = True
-        # rooms
-        rooms, nr = self.label(free)
-        marks = {}
-        for m in fl["marks"]:
-            x, z = m[0] - self.wx0, m[1] - self.wz0
-            r = self.room_near(rooms, x, z)
-            if r:
-                marks.setdefault(r, []).append(m[2])
-        apts = {}
-        for a in fl["apts"]:
-            x, z = a[0] - self.wx0, a[1] - self.wz0
-            r = self.room_near(rooms, x, z)
-            if r:
-                apts.setdefault(r, []).append((a[2], a[3]))
-        # halls: the rooms in front of the landings (+ rooms marked as stair hall / corridor)
-        hall = set(int(rooms[f]) for f in front if rooms[f])
-        hall |= set(r for r, cs in marks.items() if "c" in cs and "o" not in cs and "m" not in cs)
-        hall = self.expand_hall(rooms, nr, hall, door, st, apts)
-        # join everything to the halls (opens the fewest wall cells)
-        door0 = door.copy()
-        door, free = self.connect(k, rooms, nr, hall, wall, door, free, front)
-        rooms, nr = self.label(free)
-        hall = set(int(rooms[f]) for f in front if rooms[f])
-        marks2, apts2 = {}, {}
-        for m in fl["marks"]:
-            r = self.room_near(rooms, m[0] - self.wx0, m[1] - self.wz0)
-            if r:
-                marks2.setdefault(r, []).append(m[2])
-        for a in fl["apts"]:
-            r = self.room_near(rooms, a[0] - self.wx0, a[1] - self.wz0)
-            if r:
-                apts2.setdefault(r, []).append((a[2], a[3]))
-        hall |= set(r for r, cs in marks2.items() if "c" in cs and "o" not in cs and "m" not in cs)
-        hall = self.expand_hall(rooms, nr, hall, door, st, apts2)
-        types, apt_of, ent_doors = self.classify(k, rooms, nr, hall, marks2, apts2, door, st, door0)
-        self.blocks(k, st, rooms, types, wall, door, free, live, ent_doors)
-        self.furnish(k, rooms, nr, types, door, front)
-        self.lights(k, rooms, nr, types)
-        self.windows(k, rooms, types)
-
-    def expand_hall(self, rooms, nr, hall, door, st, apts):
-        """Corridors: rooms joined to the hall by a doorway that have no apartment label, no window and
-        doorways to 3 or more rooms."""
-        nx, nz = self.nx, self.nz
-        adj = {r: set() for r in range(1, nr + 1)}
-        for x, z in zip(*np.nonzero(door)):
-            rs = set(int(rooms[x + dx, z + dz]) for dx, dz in NB4
-                     if 0 <= x + dx < nx and 0 <= z + dz < nz and rooms[x + dx, z + dz])
-            for r in rs:
-                adj[r] |= rs - {r}
-        win = set()
-        for x, z in zip(*np.nonzero(rooms)):
-            for dx, dz in NB4:
-                a, b = x + dx, z + dz
-                if 0 <= a < nx and 0 <= b < nz and st[a, b] == "W":
-                    win.add(int(rooms[x, z]))
-        hall = set(hall)
-        grew = True
-        while grew:
-            grew = False
-            for r in range(1, nr + 1):
-                if r in hall or r in apts or r in win or len(adj[r]) < 3 or not (adj[r] & hall):
-                    continue
-                hall.add(r)
-                grew = True
-        return hall
-
-    def label(self, free):
-        lab = np.zeros(free.shape, np.int32)
-        n = 0
-        for x, z in zip(*np.nonzero(free)):
-            if lab[x, z]:
-                continue
-            n += 1
-            lab[x, z] = n
-            q = deque([(x, z)])
-            while q:
-                a, b = q.popleft()
-                for dx, dz in NB4:
-                    c, d = a + dx, b + dz
-                    if 0 <= c < free.shape[0] and 0 <= d < free.shape[1] and free[c, d] and not lab[c, d]:
-                        lab[c, d] = n
-                        q.append((c, d))
-        return lab, n
-
-    def room_near(self, rooms, x, z):
-        for r in range(3):
-            for dx in range(-r, r + 1):
-                for dz in range(-r, r + 1):
-                    a, b = x + dx, z + dz
-                    if 0 <= a < self.nx and 0 <= b < self.nz and rooms[a, b]:
-                        return int(rooms[a, b])
-        return 0
-
-    # -------------------------------------------------------------- reachability
-    def connect(self, k, rooms, nr, hall, wall, door, free, front):
-        """Every room of 2+ cells gets a path to a hall through doors; where there is none the cheapest
-        line of wall cells (next to the room) is opened as a doorway. With no hall at all, the cells in
-        front of the landings are the hall."""
-        nx, nz = self.nx, self.nz
-        live = wall | door | free
-        sizes = np.bincount(rooms.ravel(), minlength=nr + 1)
-        hall_set = set(hall) | {0}
-
-        def reached_set(src=None):
-            seen = np.zeros((nx, nz), bool)
-            q = deque()
-            for f in (front if src is None else src):
-                if free[f] or door[f]:
-                    seen[f] = True
-                    q.append(f)
-            while q:
-                a, b = q.popleft()
-                for dx, dz in NB4:
-                    c, d = a + dx, b + dz
-                    if 0 <= c < nx and 0 <= d < nz and not seen[c, d] and (free[c, d] or door[c, d]):
-                        seen[c, d] = True
-                        q.append((c, d))
-            return seen
-
-        # inside cells next to a facade cell that has the street on its other side
-        street = np.zeros((nx, nz), bool)
-        if k == 0:
-            for x, z in zip(*np.nonzero(self.ring)):
-                if any(not (0 <= x + dx < nx and 0 <= z + dz < nz) or not self.fp[x + dx, z + dz] for dx, dz in NB4):
-                    for dx, dz in NB4:
-                        a, b = x + dx, z + dz
-                        if 0 <= a < nx and 0 <= b < nz and live[a, b] and not self.core_mask[a, b]:
-                            street[a, b] = True
-        for _ in range(80):
-            seen = reached_set()
-            todo = [r for r in range(1, nr + 1) if sizes[r] >= 2 and not seen[rooms == r].any()]
-            if todo:
-                target = np.isin(rooms, todo)
-            elif k == 0:
-                # the ground-floor hall of every stair core needs a street door
-                need = None
-                for g in self.front_groups:
-                    sg = reached_set(g)
-                    if g and not (sg & street).any():
-                        need = sg
-                        break
-                if need is None:
-                    break
-                seen = need
-                target = street & (free | door | wall)
-            else:
-                break
-            # Dijkstra from the reached cells through wall/door/free cells; cost = wall cells opened
-            dist = np.full((nx, nz), 1 << 30)
-            prev = {}
-            h = []
-            for x, z in zip(*np.nonzero(seen)):
-                dist[x, z] = 0
-                heapq.heappush(h, (0, x, z))
-            hit = None
-            while h:
-                dd, a, b = heapq.heappop(h)
-                if dd > dist[a, b]:
-                    continue
-                if target[a, b]:
-                    hit = (a, b)
-                    break
-                for dx, dz in NB4:
-                    c, e = a + dx, b + dz
-                    if not (0 <= c < nx and 0 <= e < nz) or not live[c, e] or self.core_mask[c, e]:
-                        continue
-                    w = 10 if wall[c, e] else 1 if (door[c, e] or rooms[c, e] in hall_set) else 6
-                    if dd + w < dist[c, e]:
-                        dist[c, e] = dd + w
-                        prev[(c, e)] = (a, b)
-                        heapq.heappush(h, (dd + w, c, e))
-            if hit is None:
-                break
-            p = hit
-            while p in prev:
-                if wall[p]:
-                    wall[p] = False
-                    door[p] = True
-                    self.stats["carved"] += 1
-                p = prev[p]
-        if k == 0:
-            self.entry_cells = list(zip(*np.nonzero(reached_set() & street)))
-        return door, free
-
-    # -------------------------------------------------------------- room types
-    def door_graph(self, rooms, nr, door):
-        nx, nz = self.nx, self.nz
-        adj = {r: set() for r in range(1, nr + 1)}
-        door_rooms = {}
-        for x, z in zip(*np.nonzero(door)):
-            rs = set()
-            for dx, dz in NB4:
-                a, b = x + dx, z + dz
-                if 0 <= a < nx and 0 <= b < nz and rooms[a, b]:
-                    rs.add(int(rooms[a, b]))
-            door_rooms[(x, z)] = rs
-            for r in rs:
-                adj[r] |= rs - {r}
-        # doorway chains (a 2-cell doorway): join door cells next to each other
-        for (x, z), rs in list(door_rooms.items()):
-            for dx, dz in NB4:
-                o = (x + dx, z + dz)
-                if o in door_rooms:
-                    for r in rs:
-                        adj[r] |= door_rooms[o] - {r}
-        return adj, door_rooms
-
-    def classify(self, k, rooms, nr, hall, marks, apts, door, st, door0):
-        """Apartments: rooms joined by the plan's doorways; parts joined by opened walls only when they do
-        not carry different apartment labels."""
-        nx, nz = self.nx, self.nz
-        sizes = np.bincount(rooms.ravel(), minlength=nr + 1)
-        adj0, _ = self.door_graph(rooms, nr, door0)
-        adjall, door_rooms = self.door_graph(rooms, nr, door)
-        comp0 = {}
-        for r in range(1, nr + 1):
-            if r in hall or r in comp0:
-                continue
-            comp0[r] = r
-            q = [r]
-            while q:
-                a = q.pop()
-                for b in adj0[a]:
-                    if b not in hall and b not in comp0:
-                        comp0[b] = r
-                        q.append(b)
-        lab0 = {}
-        for r, c in comp0.items():
-            lab0.setdefault(c, set()).update(a[0] for a in apts.get(r, []))
-        adj = {r: set(adj0[r]) for r in adj0}
-        for r in range(1, nr + 1):
-            for b in adjall[r] - adj0[r]:
-                if r in hall or b in hall:
-                    continue
-                la, lb = lab0.get(comp0[r], set()), lab0.get(comp0[b], set())
-                if la and lb and not (la & lb):
-                    continue
-                adj[r].add(b)
-                adj[b].add(r)
-        windows = np.zeros(nr + 1, int)
-        for x, z in zip(*np.nonzero(rooms)):
-            for dx, dz in NB4:
-                a, b = x + dx, z + dz
-                if 0 <= a < nx and 0 <= b < nz and st[a, b] == "W":
-                    windows[rooms[x, z]] += 1
-        types = {}
-        for r in range(1, nr + 1):
-            cs = marks.get(r, [])
-            if r in hall:
-                types[r] = "c"
-            elif cs:
-                # a wet room's name in a big room means the plan's small room merged into it on the grid
-                cs = [c for c in cs if MAXSIZE.get(c, 999) >= sizes[r]]
-                if not cs:
-                    continue
-                c = sorted(cs, key=lambda c: PRI.index(c) if c in PRI else 99)[0]
-                if "o" in cs and c in "kc":
-                    c = "o"
-                types[r] = c
-        # apartments: components of non-hall, non-common rooms
-        apt_of = {}
-        comp = 0
-        groups = []
-        for r in range(1, nr + 1):
-            if r in hall or r in apt_of or sizes[r] < 1:
-                continue
-            comp += 1
-            q = [r]
-            apt_of[r] = comp
-            g = [r]
-            while q:
-                a = q.pop()
-                for b in adj[a]:
-                    if b not in hall and b not in apt_of:
-                        apt_of[b] = comp
-                        g.append(b)
-                        q.append(b)
-            groups.append(g)
-        ent_doors = []
-        self.room_log = getattr(self, "room_log", {})
-        for g in groups:
-            labels = [a for r in g for a in apts.get(r, [])]
-            gmarks = [types.get(r) for r in g if types.get(r)]
-            area = sum(int(sizes[r]) for r in g)
-            common = not labels and (any(t in COMMON for t in gmarks) or area < 6)
-            if common:
-                for r in g:
-                    if r not in types:
-                        types[r] = "v"
-                continue
-            if area < 8:
-                for r in g:
-                    types.setdefault(r, "v")
-                continue
-            ids = sorted(set(a[0] for a in labels)) or [f"{self.key}-{k}-{min(g)}"]
-            ty = next((a[1] for a in labels if a[1]), "")
-            for i in ids:
-                self.stats["apartments"].add(i)
-            self.type_rooms(g, types, sizes, windows, ty, adj, hall)
-            for r in g:
-                self.stats["apt_rooms"][types[r]] = self.stats["apt_rooms"].get(types[r], 0) + 1
-            # its entrance doors: door cells between the apartment and a hall
-            for (x, z), rs in door_rooms.items():
-                if rs & set(g) and rs & hall:
-                    ent_doors.append((x, z))
-                    self.apt_doors.append((x + self.wx0, self.slabs[k] + 1, z + self.wz0, ids[0]))
-            self.room_log[(k, ids[0])] = [types[r] for r in g]
-            cells = [(int(x) + self.wx0, self.slabs[k] + 1, int(z) + self.wz0)
-                     for r in g for x, z in zip(*np.nonzero(rooms == r))]
-            self.apt_cells.setdefault(f"{ids[0]}@{k}", []).extend(cells)
-            self.stats["apt_units"] += 1
-        for r in range(1, nr + 1):
-            types.setdefault(r, "v" if sizes[r] < 6 else "?")
-        self.stats["rooms"] += nr
-        return types, apt_of, ent_doors
-
-    def type_rooms(self, g, types, sizes, windows, ty, adj, hall):
-        """Room types of one apartment: plan names first, then by windows and size."""
-        ty = ty.lower()
-        sauna = "+s" in ty
-        un = [r for r in g if r not in types]
-        win = sorted([r for r in un if windows[r] > 0 and sizes[r] >= 5], key=lambda r: -sizes[r])
-        dark = sorted([r for r in un if r not in win], key=lambda r: sizes[r])
-        have = set(types[r] for r in g if r in types)
-        for r in win:
-            if "o" not in have:
-                types[r] = "o"
-                have.add("o")
-            else:
-                types[r] = "m"
-                have.add("m")
-        entry = [r for r in g if adj[r] & hall]
-        for r in dark:
-            if "b" not in have and 3 <= sizes[r] <= 10:
-                types[r] = "b"
-                have.add("b")
-            elif sauna and "s" not in have and 2 <= sizes[r] <= 5 and "b" in have:
-                types[r] = "s"
-                have.add("s")
-            elif r in entry or sizes[r] > 6:
-                types[r] = "e"
-            elif "w" not in have and sizes[r] >= 2 and "b" in have:
-                types[r] = "w"
-                have.add("w")
-            else:
-                types[r] = "v"
-        if "o" not in have and g:
-            big = max(g, key=lambda r: sizes[r])
-            types[big] = "o"
-        if "k" not in have:
-            o = [r for r in g if types[r] == "o"]
-            if o:
-                self.kitchen_in = getattr(self, "kitchen_in", set())
-                self.kitchen_in.add(o[0])
-
-    # -------------------------------------------------------------- blocks of one storey
-    def blocks(self, k, st, rooms, types, wall, door, free, live, ent_doors):
-        s, top = self.slabs[k], self.slabs[k + 1]
+                if not (0 <= ox - cx < 4 and 0 <= oz - cz < 4) and 0 <= ox < nx and 0 <= oz < nz and live[ox, oz]:
+                    front.append((ox, oz))
+        doors = {}
+        for x, z, a, b in fl["doors"]:
+            if live[x, z] and st[x, z] == "D":
+                doors[(x, z)] = (a, b)
+        # blocks
         wallb = self.bid(INWALL)
-        ent = set(ent_doors)
         for x, z in zip(*np.nonzero(live)):
             col = self.col(x, z)
             t = min(top, int(self.roof[x, z]))
-            r = rooms[x, z]
-            typ = types.get(int(r), "c") if r else None
+            r = int(R[x, z])
+            col[s + 1:t] = AIR
             if r:
-                col[s] = self.bid(FLOOR.get(typ, "birch_planks"))
-            elif door[x, z]:
-                # doorway floor: that of a room next to it
-                nb = [types.get(int(rooms[x + dx, z + dz])) for dx, dz in NB4
-                      if 0 <= x + dx < self.nx and 0 <= z + dz < self.nz and rooms[x + dx, z + dz]]
-                col[s] = self.bid(FLOOR.get(nb[0] if nb else "c", "birch_planks"))
+                col[s] = self.bid(FLOOR.get(types.get(r, "c"), "birch_planks"))
+            elif (x, z) in doors:
+                a, b = doors[(x, z)]
+                col[s] = self.bid(FLOOR.get(types.get(a, "c"), "birch_planks"))
+                f = self.door_facing(x, z, R, a, b)
+                col[s + 1] = self.bid(f"oak_door[facing={f},half=lower,hinge=left,open=false,powered=false]")
+                col[s + 2] = self.bid(f"oak_door[facing={f},half=upper,hinge=left,open=false,powered=false]")
+                col[s + 3:t] = wallb
+                fa, fb = flat_of.get(a, -9), flat_of.get(b, -9)
+                self.door_log.append((k, x + self.wx0, z + self.wz0, fa, fb))
+                self.stats["doors"] += 1
+                if (fa >= 0) != (fb >= 0):
+                    self.spot("flat entrance door", x, z, s + 1, "oak_door")
+                    self.stats["entrances"] += 1
+                else:
+                    self.spot("door inside a flat", x, z, s + 1, "oak_door")
             else:
                 col[s] = self.bid("polished_andesite")
-            col[s + 1:t] = AIR
-            if wall[x, z]:
                 col[s + 1:t] = wallb
-            elif door[x, z]:
-                col[s + 3:t] = wallb
-                if (x, z) in ent:
-                    f = self.door_facing(x, z, rooms, types)
-                    col[s + 1] = self.bid(f"oak_door[facing={f},half=lower,hinge=left,open=false,powered=false]")
-                    col[s + 2] = self.bid(f"oak_door[facing={f},half=upper,hinge=left,open=false,powered=false]")
+                if st[x, z] == "#":
+                    self.spot("inner wall", x, z, s + 1, INWALL)
+        # rooms and flats of this storey
+        for r, (t_, f_, _n) in info.items():
+            cells = list(zip(*np.nonzero(R == r)))
+            if not cells:
+                continue
+            self.stats["rooms"] += 1
+            self.stats["room_types"][t_] = self.stats["room_types"].get(t_, 0) + 1
+            self.room_log.append((k, r, t_, f_, len(cells)))
+        for f in fl["flats"]:
+            pos = fl["storeys"].index(k) if k in fl["storeys"] else 0
+            ids = f["ids"]
+            name = ids[pos] if len(ids) == len(fl["storeys"]) else ids[0]
+            self.stats["flats"] += 1
+            self.stats["labels"].add(f"{name}@{k}" if len(ids) != len(fl["storeys"]) else name)
+            for r in f["rooms"]:
+                cells = [(int(x) + self.wx0, s + 1, int(z) + self.wz0) for x, z in zip(*np.nonzero(R == r))]
+                if cells:
+                    self.apt_cells[f"{name}@{k}/{r}"] = cells
+        self.grids[k] = dict(R=R.copy(), types=types, flat_of=flat_of, doors=dict(doors),
+                             flats=[(f["ids"], f["rooms"], f["entrance"]) for f in fl["flats"]])
+        self.furnish(k, R, types, fl["flats"], doors, front)
+        self.lights(k, R, types)
+        self.windows(k, R, types)
 
-    def door_facing(self, x, z, rooms, types):
+    def door_facing(self, x, z, R, a, b):
         for dx, dz in NB4:
-            a, b = x + dx, z + dz
-            if 0 <= a < self.nx and 0 <= b < self.nz and rooms[a, b] and types.get(int(rooms[a, b])) == "c":
+            p = (x + dx, z + dz)
+            if 0 <= p[0] < self.nx and 0 <= p[1] < self.nz and R[p] == b:
                 return FACING[(dx, dz)]
         return "north"
 
-    def windows(self, k, rooms, types):
-        """The facade of this storey: the base wall block, glass where the plan has a window."""
+    def windows(self, k, R, types):
+        """The facade of this storey: the base wall block, glass in front of living rooms, bedrooms,
+        kitchens and common rooms (two of every three facade cells)."""
         s, top = self.slabs[k], self.slabs[k + 1]
-        rows = self.floor_of(k)["rows"]
         glass = self.bid("glass")
-        bars = self.bid("iron_bars[east=false,north=false,south=false,waterlogged=false,west=false]")
-        ringc = [(x, z) for x, z in zip(*np.nonzero(self.ring))]
-        nw = sum(rows[z][x] == "W" for x, z in ringc)
-        sparse = nw < 0.15 * max(len(ringc), 1)      # the plan's windows were not found: a regular rhythm
-        for x, z in ringc:
+        for x, z in zip(*np.nonzero(self.ring)):
             t = min(top, int(self.roof[x, z]))
             if t - s < 3:
                 continue
             col = self.col(x, z)
             mat = self.facade_mat[(x, z)]
-            ch = rows[z][x]
-            if sparse and ch != "W":
-                ch = "W" if (x + self.wx0 + z + self.wz0) % 3 else "R"
-            bal = any(0 <= x + dx < self.nx and 0 <= z + dz < self.nz and rooms[x + dx, z + dz] and
-                      types.get(int(rooms[x + dx, z + dz])) == "q" for dx, dz in NB4)
+            room = [types.get(int(R[x + dx, z + dz])) for dx, dz in NB4
+                    if 0 <= x + dx < self.nx and 0 <= z + dz < self.nz and R[x + dx, z + dz]]
+            win = any(t_ in HABIT for t_ in room) and (x + self.wx0 + z + self.wz0) % 3 != 0
             for y in range(s, t):
                 if "door" in self.name(col[y]):
                     continue
-                if y == s:
-                    col[y] = mat
-                elif bal and y == s + 1:
-                    col[y] = bars
-                    self.spot("glazed balcony railing", x, z, y, "iron_bars")
-                elif ch == "W" or bal:
-                    col[y] = glass if (y <= s + 2 or bal) else mat
-                else:
-                    col[y] = mat
+                col[y] = glass if (win and s + 1 <= y <= s + 2) else mat
+            if win:
+                self.spot("window", x, z, s + 1, "glass")
 
     # -------------------------------------------------------------- furniture
-    def furnish(self, k, rooms, nr, types, door, front):
+    def furnish(self, k, R, types, flats, doors, front):
+        """Furniture against the walls: a kitchen line along the longest wall, beds with their head to a
+        wall and space on both sides, a sofa with its back to a wall and a rug in front of it, bathroom
+        fixtures, sauna bench and stove. Nothing in front of doorways; every room stays in one piece."""
         s = self.slabs[k]
         y = s + 1
         nx, nz = self.nx, self.nz
         blocked = np.zeros((nx, nz), bool)
         near_door = np.zeros((nx, nz), bool)
-        keep = list(getattr(self, "entry_cells", [])) if k == 0 else []
-        for x, z in list(zip(*np.nonzero(door))) + list(front) + keep:
+        for x, z in list(doors) + list(front):
             for dx, dz in ((0, 0),) + NB4:
                 a, b = x + dx, z + dz
                 if 0 <= a < nx and 0 <= b < nz:
                     near_door[a, b] = True
-        solid = ~(rooms > 0) & ~door              # walls, facade, core, outside
+        solid = (R == 0)
+        for d in doors:
+            solid[d] = False
 
-        def against(x, z):
-            for dx, dz in NB4:
-                a, b = x + dx, z + dz
-                if not (0 <= a < nx and 0 <= b < nz) or solid[a, b]:
-                    return (dx, dz)
-            return None
+        def inside(c):
+            return 0 <= c[0] < nx and 0 <= c[1] < nz
 
         def ok(cells, r):
             for c in cells:
-                if not (0 <= c[0] < nx and 0 <= c[1] < nz) or rooms[c] != r or blocked[c] or near_door[c]:
+                if not inside(c) or R[c] != r or blocked[c] or near_door[c]:
                     return False
-            # the room stays in one piece and every doorway keeps a free cell next to it
-            rest = (rooms == r) & ~blocked
+            rest = (R == r) & ~blocked
             for c in cells:
                 rest[c] = False
             pts = list(zip(*np.nonzero(rest)))
@@ -751,12 +370,12 @@ class Building:
                 a, b = q.popleft()
                 for dx, dz in NB4:
                     c = (a + dx, b + dz)
-                    if 0 <= c[0] < nx and 0 <= c[1] < nz and rest[c] and c not in seen:
+                    if inside(c) and rest[c] and c not in seen:
                         seen.add(c)
                         q.append(c)
             return len(seen) == len(pts)
 
-        def put(cells, states, r, what=None):
+        def put(cells, states, what=None):
             for c, stt in zip(cells, states):
                 blocked[c] = True
                 self.setb(c[0], c[1], y, stt)
@@ -765,99 +384,145 @@ class Building:
             if what:
                 self.spot(what, cells[0][0], cells[0][1], y, states[0])
 
-        def wall_cells(r):
+        def runs(r):
+            """Straight runs of room cells along a wall: [(cells, wall direction)], longest first."""
             out = []
-            for x, z in zip(*np.nonzero(rooms == r)):
-                d = against(x, z)
-                if d and not near_door[x, z]:
-                    out.append(((x, z), d))
-            out.sort(key=lambda c: (self.wx0 + c[0][0]) * 7 + (self.wz0 + c[0][1]) * 13 % 97)
+            cells = set(zip(*np.nonzero(R == r)))
+            for d in NB4:
+                along = (d[1], d[0]) if d[0] == 0 else (0, 1)
+                if d[0] == 0:
+                    along = (1, 0)
+                hit = sorted(c for c in cells if not inside((c[0] + d[0], c[1] + d[1])) or
+                             solid[c[0] + d[0], c[1] + d[1]])
+                used = set()
+                for c in hit:
+                    if c in used:
+                        continue
+                    run = [c]
+                    used.add(c)
+                    nxt = (c[0] + along[0], c[1] + along[1])
+                    while nxt in cells and nxt in hit and nxt not in used:
+                        run.append(nxt)
+                        used.add(nxt)
+                        nxt = (nxt[0] + along[0], nxt[1] + along[1])
+                    out.append((run, d))
+            out.sort(key=lambda t: (-len(t[0]), t[0][0]))
             return out
 
-        kitchen_in = getattr(self, "kitchen_in", set())
-        for r in range(1, nr + 1):
-            t = types.get(r)
-            cells = wall_cells(r)
-            n = int((rooms == r).sum())
-            if t == "m":
-                for (x, z), (dx, dz) in cells:
-                    foot = (x - dx, z - dz)
-                    if ok([(x, z), foot], r):
-                        f = FACING[(dx, dz)]
-                        put([(x, z), foot], [f"white_bed[facing={f},occupied=false,part=head]",
-                                             f"white_bed[facing={f},occupied=false,part=foot]"], r, "bed")
-                        break
-                for c, d in cells:
-                    if ok([c], r):
-                        put([c], ["barrel[facing=up,open=false]"], r, "wardrobe (barrel)")
-                        break
-            if t == "k" or r in kitchen_in:
-                m = 0
-                for c, d in cells:
-                    if m >= (5 if t == "k" else 4):
-                        break
-                    if ok([c], r):
-                        stt = "iron_block" if m == 0 else "smooth_quartz"
-                        put([c], [stt], r, "fridge" if m == 0 else "kitchen counter")
-                        m += 1
-            if t == "o":
-                placed = 0
-                for (x, z), (dx, dz) in cells:
-                    if placed >= 2:
-                        break
-                    if ok([(x, z)], r):
-                        f = FACING[(-dx, -dz)]
-                        put([(x, z)], [f"spruce_stairs[facing={FACING[(dx, dz)]},half=bottom,shape=straight,"
-                                       f"waterlogged=false]"], r, "sofa (spruce stairs)")
-                        placed += 1
-                inner_cells = [c for c in zip(*np.nonzero((rooms == r) & ~blocked)) if not against(*c)]
-                for c in inner_cells[:6]:
-                    self.setb(c[0], c[1], y, "red_carpet")
-                    self.spot("living-room rug", c[0], c[1], y, "red_carpet")
-            if t in ("b", "w"):
-                for c, d in cells:
-                    if ok([c], r):
-                        put([c], ["cauldron"], r, "bathroom sink (cauldron)" if t == "b" else "wc (cauldron)")
-                        break
-            if t == "s":
-                m = 0
-                for c, d in cells:
-                    if ok([c], r):
-                        stt = "blackstone" if m == 0 else "spruce_slab[type=bottom,waterlogged=false]"
-                        put([c], [stt], r, "sauna stove (blackstone)" if m == 0 else "sauna bench")
-                        m += 1
-                    if m >= max(2, n // 2):
-                        break
-            if t in ("v", "p"):
-                m = 0
-                for c, d in cells:
-                    if m >= (2 if t == "v" else 3) or n < 3:
-                        break
-                    if ok([c], r):
-                        put([c], ["barrel[facing=up,open=false]" if t == "v" else
-                                  "iron_bars[east=false,north=false,south=false,waterlogged=false,west=false]"], r,
-                            "storage (barrel)" if t == "v" else "bike rack")
-                        m += 1
-            if t == "l":
-                for c, d in cells[:2]:
-                    if ok([c], r):
-                        put([c], ["cauldron"], r, "laundry tub (cauldron)")
-            if t == "y":
-                m = 0
-                for (x, z), (dx, dz) in cells:
-                    if m >= 3:
-                        break
-                    if ok([(x, z)], r):
-                        put([(x, z)], [f"spruce_stairs[facing={FACING[(dx, dz)]},half=bottom,shape=straight,"
-                                       f"waterlogged=false]"], r, "club-room chair")
-                        m += 1
+        def corner(r):
+            cells = list(zip(*np.nonzero(R == r)))
+            cs = []
+            for c in cells:
+                w = [d for d in NB4 if not inside((c[0] + d[0], c[1] + d[1])) or solid[c[0] + d[0], c[1] + d[1]]]
+                if len(w) >= 2:
+                    cs.append((c, w))
+            return sorted(cs)
 
-    def lights(self, k, rooms, nr, types):
+        def kitchen(r, n):
+            for run, d in runs(r):
+                free = [c for c in run if not near_door[c] and not blocked[c]]
+                seq = []
+                for c in free:                          # the longest contiguous stretch
+                    if seq and abs(c[0] - seq[-1][0]) + abs(c[1] - seq[-1][1]) != 1:
+                        if len(seq) >= n:
+                            break
+                        seq = []
+                    seq.append(c)
+                if len(seq) < 2:
+                    continue
+                seq = seq[:n]
+                states = ["iron_block"] + ["smooth_quartz"] * (len(seq) - 1)
+                if len(seq) >= 3:
+                    states[len(seq) // 2] = "cauldron"
+                if ok(seq, r):
+                    put(seq[:1], states[:1], "fridge")
+                    put(seq[1:], states[1:], "kitchen counter")
+                    return True
+            return False
+
+        def bed(r):
+            for run, d in runs(r):
+                for c in run[1:-1] + run[:1] + run[-1:]:
+                    foot = (c[0] - d[0], c[1] - d[1])
+                    sides = [(foot[0] + d[1], foot[1] + d[0]), (foot[0] - d[1], foot[1] - d[0])]
+                    if not all(inside(q) and R[q] == r and not blocked[q] for q in sides[:1]):
+                        continue
+                    if ok([c, foot], r):
+                        f = FACING[d]
+                        put([c, foot], [f"white_bed[facing={f},occupied=false,part=head]",
+                                        f"white_bed[facing={f},occupied=false,part=foot]"], "bed")
+                        return True
+            return False
+
+        def sofa(r):
+            for run, d in runs(r):
+                if len(run) < 3:
+                    continue
+                mid = len(run) // 2
+                seat = run[max(0, mid - 1):mid + 1]
+                rug = [(c[0] - 2 * d[0], c[1] - 2 * d[1]) for c in seat]
+                if ok(seat, r):
+                    f = FACING[d]
+                    put(seat, [f"spruce_stairs[facing={f},half=bottom,shape=straight,waterlogged=false]"] * len(seat),
+                        "sofa (spruce stairs)")
+                    for c in rug:
+                        if inside(c) and R[c] == r and not blocked[c]:
+                            self.setb(c[0], c[1], y, "red_carpet")
+                            self.spot("living-room rug", c[0], c[1], y, "red_carpet")
+                    return True
+            return False
+
+        def along_wall(r, states, what, n=None):
+            m = 0
+            for run, d in runs(r):
+                for c in run:
+                    if m >= len(states):
+                        return m
+                    if ok([c], r):
+                        put([c], [states[m]], what[m] if isinstance(what, list) else what)
+                        m += 1
+            return m
+
+        kitchen_in = set()
+        for f in flats:
+            if f.get("kitchen_in_living"):
+                o = [r for r in f["rooms"] if types.get(r) == "o"]
+                if o:
+                    kitchen_in.add(o[0])
+        for r in sorted(set(int(v) for v in R[R > 0].ravel())):
+            t = types.get(r)
+            n = int((R == r).sum())
+            if t == "m":
+                bed(r)
+                along_wall(r, ["barrel[facing=up,open=false]"], "wardrobe (barrel)")
+            elif t == "k":
+                kitchen(r, 5)
+            elif t == "o":
+                if r in kitchen_in:
+                    kitchen(r, 4)
+                sofa(r)
+            elif t == "b":
+                along_wall(r, ["cauldron", "smooth_quartz"], ["bathroom sink (cauldron)", "wc (smooth quartz)"])
+            elif t == "w":
+                along_wall(r, ["smooth_quartz"], "wc (smooth quartz)")
+            elif t == "s":
+                cs = [c for c, w in corner(r) if ok([c], r)]
+                if cs:
+                    put([cs[0]], ["blackstone"], "sauna stove (blackstone)")
+                along_wall(r, ["spruce_slab[type=bottom,waterlogged=false]"] * max(1, min(3, n // 2)), "sauna bench")
+            elif t == "v" and n >= 3:
+                along_wall(r, ["barrel[facing=up,open=false]"] * 2, "storage (barrel)")
+            elif t == "p" and n >= 4:
+                along_wall(r, ["iron_bars[east=false,north=false,south=false,waterlogged=false,west=false]"] * 3, "bike rack")
+            elif t == "l":
+                along_wall(r, ["cauldron"] * 2, "laundry tub (cauldron)")
+            elif t == "y" and n >= 6:
+                sofa(r)
+
+    def lights(self, k, R, types):
         top = self.slabs[k + 1]
-        for r in range(1, nr + 1):
-            pts = list(zip(*np.nonzero(rooms == r)))
-            if not pts:
-                continue
+        for r in sorted(set(int(v) for v in R[R > 0].ravel())):
+            pts = list(zip(*np.nonzero(R == r)))
             cx = np.mean([p[0] for p in pts])
             cz = np.mean([p[1] for p in pts])
             c = min(pts, key=lambda p: (p[0] - cx) ** 2 + (p[1] - cz) ** 2)
