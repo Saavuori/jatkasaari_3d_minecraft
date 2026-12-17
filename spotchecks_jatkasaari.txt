@@ -33,3 +33,8 @@
 1866 92 -796 minecraft:gold_block  # Parliament statue in the speaker's wall
 1878 110 -800 minecraft:iron_block  # Parliament lantern cap
 1903 82 -808 minecraft:air  # Parliament main entrance
+867 97 1932 minecraft:lodestone  # Megastar bridge helm
+917 87 1815 minecraft:light_gray_concrete  # Megastar Superstore checkout
+913 65 1834 minecraft:yellow_concrete  # Megastar car deck 3 lane line
+870 87 1896 minecraft:air  # Megastar passenger entrance, deck 8
+885 87 1891 minecraft:smooth_quartz  # Megastar info desk
