@@ -35,7 +35,7 @@ from render_view import AIR, load  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 TILE, CELL, Y0, Y1 = 256, 4, 40, 200
-X0, X1, Z0, Z1 = 0, 4600, -1500, 2300          # data box (deploy.sh X0 X1 Z0 Z1)
+X0, X1, Z0, Z1 = -3200, 4600, -1500, 2700          # data box (deploy.sh X0 X1 Z0 Z1)
 
 
 def is_water(n):
