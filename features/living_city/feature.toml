@@ -1,0 +1,41 @@
+id = "living_city"
+title = "Living Helsinki: generated interiors, villagers, bells and vegetable plots for every plain register building"
+phase = "landmark"
+order = 99                           # after every building feature: it only fits out plain shells
+area = [-3200, -1500, 4600, 2700]    # the whole map box
+entry = "feature:build"
+status = "draft"                     # built only with --drafts (the survival world helsinki_live)
+sources = ["features/living_city/research.md", "data/raw/Rakennukset_alue_rekisteritiedot.json", "data/raw/osm.json"]
+
+[city]
+cap = 200                            # villagers planned in any circle of cap_radius blocks (simulation distance)
+cap_radius = 160
+house_share = 0.6                    # share of detached houses that get a villager
+bell_cell = 56                       # one bell per lattice cell of this size that has villager homes
+farm_cell = 128                      # at most one vegetable plot per lattice cell of this size ...
+farm_share = 0.6                     # ... in this share of the cells
+# Other features' buildings [x0, z0, x1, z1, feature]: nothing is fitted out, and no bell or plot is
+# placed, in these boxes. Every landmark-phase feature is listed (test_living_city.py checks it): with its
+# declared area, or, when it declares none, with the box its build measured (2026-12-18). The underground is not a box:
+# living_city never writes below a ground floor, and a building with one of its stairs or shafts in it
+# fails the plain-shell test. Parks, the harbour and the planned quarters (pre_trees features) are not
+# boxes either: they mark their cells in ctx["tree_skip"] / ctx["footprint"], which keeps buildings on
+# them untouched and bells and plots off them.
+exclude = [
+    [851, 1758, 972, 1957, "megastar"],
+    [561, 1489, 656, 1583, "naurunkatu1"],
+    [1265, 779, 1315, 911, "l3_makasiini"],
+    [1824, -889, 1956, -717, "eduskuntatalo"],
+    [2284, -838, 2457, -588, "rautatieasema"],
+    [441, 1463, 539, 1600, "melkinlaituri_school"],
+    [766, 1227, 823, 1257, "jatka_interiors"],
+    [940, 1210, 1065, 1334, "kuplahalli"],
+    [1074, 1016, 1182, 1114, "bunkkeri"],
+    [374, 1386, 436, 1464, "hitas_aruba"],
+    [451, 1346, 514, 1439, "hitas_atolli"],
+    [782, 1288, 828, 1346, "hitas_ahdinlaituri"],        # its three register buildings (879462, 879921, 879922):
+    [808, 1335, 856, 1366, "hitas_ahdinlaituri"],        # the feature's own box would swallow Länsisatamankatu 39
+    [851, 1315, 898, 1361, "hitas_ahdinlaituri"],
+    [3200, -234, 3378, -124, "skywheel"],
+    [680, 1660, 830, 1880, "victoria"],
+]
