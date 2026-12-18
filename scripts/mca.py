@@ -3,6 +3,11 @@
 Paper upgrades the chunks to the running version when it first loads them.
 Grid layout: grid[x, z, y] (uint16 palette indices) for one 512x512 region, y index 0 = world y Y0.
 Everything below Y0 is filled with stone (bedrock at -64).
+
+Block entities (sign texts, chest contents ...) go into the chunk's "block_entities" list and mobs into a
+second region file, entities/r.X.Z.mca, whose chunks are {DataVersion, Position, Entities}. Both are
+written in the formats of DATA_VERSION (see scripts/extras.py for the fields), so the server's
+data fixer upgrades them together with the blocks.
 """
 import io
 import math
@@ -11,7 +16,7 @@ import zlib
 
 import nbtlib
 import numpy as np
-from nbtlib import Byte, Compound, Int, List, Long, LongArray, String
+from nbtlib import Byte, Compound, Int, IntArray, List, Long, LongArray, String
 
 DATA_VERSION = 3953
 MIN_SECTION, MAX_SECTION = -4, 19  # y -64 .. 319
@@ -88,8 +93,51 @@ def chunk_nbt(cx, cz, column, y0, states_nbt, stone_id, bedrock_id, names):
     })
 
 
+def _region_file(path, chunks):
+    """Write an Anvil region file. chunks: {(local x, local z): NBT compound}; other chunks stay absent."""
+    locations = bytearray(4096)
+    timestamps = bytearray(4096)
+    body = bytearray()
+    sector = 2
+    for lz in range(32):
+        for lx in range(32):
+            nb = chunks.get((lx, lz))
+            if nb is None:
+                continue
+            buf = io.BytesIO()
+            nbtlib.File(nb).write(buf)
+            data = zlib.compress(buf.getvalue())
+            payload = struct.pack(">IB", len(data) + 1, 2) + data
+            payload += b"\0" * ((-len(payload)) % 4096)
+            n_sectors = len(payload) // 4096
+            i = lx + lz * 32
+            locations[i * 4:i * 4 + 4] = struct.pack(">I", (sector << 8) | n_sectors)
+            body += payload
+            sector += n_sectors
+    with open(path, "wb") as f:
+        f.write(locations)
+        f.write(timestamps)
+        f.write(body)
+
+
+def write_entities(path, rx, rz, entities):
+    """Entity region file for region (rx, rz). entities: {(cx, cz): [entity compound, ...]} (world chunk
+    coordinates, each entity already complete: id, Pos, UUID ...). Chunks without mobs are left out."""
+    chunks = {}
+    for (cx, cz), ents in entities.items():
+        if not ents:
+            continue
+        if (cx >> 5, cz >> 5) != (rx, rz):
+            raise ValueError(f"entity chunk {cx},{cz} is not in region {rx},{rz}")
+        chunks[(cx & 31, cz & 31)] = Compound({
+            "DataVersion": Int(DATA_VERSION), "Position": IntArray([cx, cz]),
+            "Entities": List[Compound](ents)})
+    _region_file(path, chunks)
+
+
 def write_region(path, rx, rz, grid, y0, states, block_entities=None):
-    """grid: (512,512,H) uint16 indexed [x, z, y-y0] for region (rx, rz)."""
+    """grid: (512,512,H) uint16 indexed [x, z, y-y0] for region (rx, rz).
+    block_entities: {(cx, cz): [block entity compound with id, x, y, z (world) ...]}."""
     states_nbt = [parse_state(s) for s in states]
     stone_id = states.index("minecraft:stone")
     bedrock_id = states.index("minecraft:bedrock")

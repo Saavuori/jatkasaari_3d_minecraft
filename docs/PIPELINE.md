@@ -43,6 +43,47 @@ Rules for feature code:
 - Add a block state only when needed. The grid uses 2-byte ids, so there is no 255 limit, but each new
   state needs a review colour in `blocks.py`.
 
+## Block entities and mobs
+
+Blocks alone cannot hold a sign's text, a chest's contents or a villager. A feature hands those to the
+build through two lists in its ctx, with **world** coordinates (`scripts/extras.py` has the helpers):
+
+```python
+import extras
+ctx["block_entities"].append(extras.sign(x, y, z, front=["Länsisatamankatu 37", "A"]))
+ctx["block_entities"].append(extras.container(x, y, z, "chest", [("bread", 6), ("potato", 8)]))
+ctx["block_entities"].append(extras.lectern(x, y, z, "Asunnot", ["page 1", "page 2"]))
+ctx["entities"].append(extras.villager(x + 0.5, y, z + 0.5, "farmer", tags=["living"]))
+ctx["entities"].append(extras.cat(x + 0.5, y, z + 0.5, "black"))
+```
+
+- The feature still places the block itself (the sign, the chest). A block entity without a block is
+  reported by the build and fails `check.py`.
+- **Format.** `mca.py` writes chunks of Minecraft 1.21.0 (DataVersion 3953) and the server upgrades them
+  on first load. Block entities and mobs are written in that same version's format: text as JSON strings,
+  items as `{id, count}`, villagers as `VillagerData {profession, type, level}`. Use the helpers, or give
+  plain dicts in that format. A newer format would be read wrongly.
+- **Where they go.** Block entities are part of the chunk in `out/region/r.X.Z.mca`. Mobs go to
+  `out/entities/r.X.Z.mca` (chunks of `{DataVersion, Position, Entities}`). A region without mobs has no
+  entity file. `out/build_manifest.json` lists the entity files under `"entities"`.
+- **Tiles.** As with blocks, a feature must give the same items in every tile that holds the object. The
+  build keeps an item only in the tile whose core holds its position. `check.py` compares the tiles.
+- **Villagers** keep a job given at build time: the helper sets `Xp` to 1, and a villager only drops a job
+  it has no workstation for while its Xp is 0. It still has to find a free workstation of its job, a bed
+  and a bell by itself after the chunks load.
+- **Deploy.** `deploy.sh` copies a region's entity file with the region and deletes the region's `poi/`
+  file; the server makes the bed, workstation and bell records again from the blocks when it loads the
+  chunks. A region whose mobs changed counts as changed (`deploy_plan.py`). The park animals are still
+  summoned by `summon_animals.sh` after each deploy.
+- **Spot checks.** `python scripts/probe.py --be x y z` prints the block and its block entity,
+  `python scripts/probe.py --entities x0 z0 x1 z1` the build-time mobs in a box. `HMC_OUT=DIR` makes
+  `build.py` and `probe.py` use `DIR/region` and `DIR/entities` instead of `out/` (a scratch build).
+- **Walk test.** `scripts/walk.py` finds where a villager can walk in a built grid (full blocks, slabs,
+  stairs, wooden doors; one block up, three down; no ladders, fences or iron doors) and tells which
+  targets cannot be reached from a start cell. `step_up=0.5` is a walk without jumping. Feature tests use
+  it for beds, workstations and flat doors.
+- `python scripts/test_extras.py` tests all of the above on a small region.
+
 ## Commands
 
 | Command | Does |

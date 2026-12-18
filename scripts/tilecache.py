@@ -31,7 +31,7 @@ TILES = C.WORK / "tiles"
 CORE_FILES = ["scripts/build.py", "scripts/blocks.py", "scripts/config.py", "scripts/bridges.py",
               "scripts/tilecache.py"]
 # writer and feature-runner code: a change rewrites the regions but keeps the base cache
-WRITE_FILES = ["scripts/mca.py", "scripts/features.py"]
+WRITE_FILES = ["scripts/mca.py", "scripts/features.py", "scripts/extras.py"]
 # input data (hashed by size + modification time, they are large)
 INPUT_GLOBS = [("raw", "dem_2021_1m.tif"), ("raw", "osm.json"), ("raw", "Rakennukset_alue_rekisteritiedot.json"),
                ("raw", "merialue.json"), ("raw", "muut_vesialueet.json"), ("raw", "bridge_photos/*"),

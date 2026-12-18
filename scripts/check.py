@@ -10,6 +10,8 @@ written to out/region) and records exactly which blocks the feature wrote. It th
   area      every written block lies inside the declared area (an undeclared write fails)
   tiles     every tile that wrote a block agrees with the tile whose core holds that block, i.e. the
             region files get the whole feature, not a piece cut at a tile edge
+  extras    its block entities and mobs (ctx["block_entities"], ctx["entities"], see extras.py) lie in
+            the area, come out the same in every tile, and each block entity sits on a block
   overlap   which later features overwrote this one's blocks, and which this one overwrote
   states    block states it adds to the palette, and states without a review colour (blocks.py)
   size      bounding box, block count, seconds
@@ -27,6 +29,7 @@ from PIL import Image, ImageDraw
 
 import build as B
 import config as C
+import extras
 import features as FT
 from blocks import block_rgb
 
@@ -53,8 +56,9 @@ class Tracker:
         self.final = None
 
     def start(self, core):
-        self.cur = dict(core=core, writes={}, overwrote={}, overwritten_by={}, order=[])
+        self.cur = dict(core=core, writes={}, overwrote={}, overwritten_by={}, order=[], extras={})
         self.tiles.append(self.cur)
+        self.n_extra = [0, 0]
 
     def __call__(self, f, before, ctx):
         G = ctx["G"]
@@ -62,7 +66,18 @@ class Tracker:
             self.cur.update(gx0=C.GX0, gz0=C.GZ0, w=G.shape[0], d=G.shape[1])
             self.final = G
             self.final_ctx = ctx
+            # block entities must sit on a block of the finished tile
+            for fid, items in self.cur["extras"].items():
+                self.cur.setdefault("floating", {})[fid] = [
+                    p for kind, p, _ in items if kind == "block entity"
+                    and G[p[0] - C.GX0, p[2] - C.GZ0, p[1]] == 0]
             return
+        # the block entities and mobs this feature added: (kind, world block, SNBT)
+        lists = (ctx["block_entities"], ctx["entities"])
+        self.cur["extras"][f.id] = [(kind, extras.position(it), extras.to_snbt(it))
+                                    for kind, lst, n0 in zip(("block entity", "mob"), lists, self.n_extra)
+                                    for it in lst[n0:]]
+        self.n_extra = [len(l) for l in lists]
         x, z, y = np.nonzero(G != before)
         keys = key_of(x + C.GX0, z + C.GZ0, y)
         states = np.array(ctx["P"].states, object)[G[x, z, y]]
@@ -245,6 +260,29 @@ def check(ids, measure=False):
         if mism or missing:
             problems.append(f"tiles: {missing} blocks written by one tile are missing in the tile that "
                             f"owns them, {mism} differ (the feature is cut or differs at a tile edge)")
+        # extras: block entities and mobs, the same rules as for blocks
+        ex_tiles = [(t["core"], t["extras"].get(fid, []), t.get("floating", {}).get(fid, [])) for t in tr.tiles]
+        n_be = n_mob = 0
+        ex_out = ex_mism = ex_float = 0
+        for core, items, floating in ex_tiles:
+            cx0, cz0, cx1, cz1 = core
+            mine = {(k, p, sn) for k, p, sn in items if cx0 <= p[0] < cx1 and cz0 <= p[2] < cz1}
+            n_be += sum(1 for k, _, _ in mine if k == "block entity")
+            n_mob += sum(1 for k, _, _ in mine if k == "mob")
+            ex_float += sum(1 for p in floating if cx0 <= p[0] < cx1 and cz0 <= p[2] < cz1)
+            if f.area:
+                ex_out += sum(1 for _, p, _ in mine if not (f.area[0] <= p[0] < f.area[2] and f.area[1] <= p[2] < f.area[3]))
+            for _, other, _ in ex_tiles:      # what another tile made for this core must be what this tile made
+                ex_mism += sum(1 for it in other if cx0 <= it[1][0] < cx1 and cz0 <= it[1][2] < cz1 and it not in mine)
+        if n_be or n_mob:
+            print(f"  {n_be} block entities, {n_mob} mobs")
+        if ex_out:
+            problems.append(f"extras: {ex_out} block entities or mobs outside the declared area {f.area}")
+        if ex_mism:
+            problems.append(f"extras: {ex_mism} block entities or mobs of one tile are missing or different in "
+                            f"the tile that owns them")
+        if ex_float:
+            problems.append(f"extras: {ex_float} block entities have no block under them")
         # overlap
         over_by, overwrote = {}, {}
         for t in tr.tiles:

@@ -5,6 +5,9 @@
 #   sh deploy.sh --dry-run      list what --changed would copy, change nothing
 #   sh deploy.sh                replace every region file (after a box change, or to start clean)
 #   sh deploy.sh after-chunky   when 'chunky progress' says done (re-renders what was replaced on BlueMap)
+# Mobs written at build time (out/entities/r.X.Z.mca: villagers, cats; see docs/PIPELINE.md) are copied
+# with their region. The bed, workstation and bell records (poi/) of a replaced region are deleted: the
+# server makes them again from the blocks when it loads the chunks.
 # It refuses if a player is in the world or CoreProtect logged player block changes in the regions it
 # would replace since the last deploy (FORCE=1 overrides the latter).
 set -eu
@@ -82,16 +85,20 @@ sleep 5
 
 echo "== copying regions ($MODE)"
 if [ "$MODE" = full ]; then
-  host "mkdir -p $DIM/region && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
+  host "mkdir -p $DIM/region $DIM/entities && rm -f $DIM/region/*.mca $DIM/entities/*.mca $DIM/poi/*.mca" 2>/dev/null
 else      # entities and POIs only of the replaced regions (the rest keep theirs)
-  host "cd $DIM && for r in $CHANGED; do rm -f entities/\$r poi/\$r; done" 2>/dev/null
+  host "mkdir -p $DIM/entities && cd $DIM && for r in $CHANGED; do rm -f entities/\$r poi/\$r; done" 2>/dev/null
 fi
-n=0
+n=0; ne=0
 for r in $CHANGED; do
   host "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "out/region/$r" 2>/dev/null
   n=$((n + 1))
+  if [ -f "out/entities/$r" ]; then      # the region's build-time mobs (the old entity file is gone)
+    host "cat > $DIM/entities/$r.tmp && mv $DIM/entities/$r.tmp $DIM/entities/$r" < "out/entities/$r" 2>/dev/null
+    ne=$((ne + 1))
+  fi
 done
-echo "   $n region files"
+echo "   $n region files, $ne entity files"
 if [ "$MODE" = full ]; then plan record-all $NAME; rm -f "out/last_changed_$NAME"
 else plan record $NAME $CHANGED; echo $CHANGED > "out/last_changed_$NAME"; fi
 date +%s > "out/last_deploy_$NAME"     # CoreProtect changes before this moment are replaced by this deploy
@@ -122,7 +129,7 @@ rc "chunky border remove" || true          # replace the rectangle of an earlier
 rc "chunky corners $X0 $Z0 $((X1 - 1)) $((Z1 - 1))"
 rc "chunky border add" || true
 
-echo "== park animals (the deploy deleted all entities)"
+echo "== park animals (summoned: the deploy replaced the entity files, which hold only the build-time mobs)"
 sh summon_animals.sh || echo "summoning the park animals failed (re-run: sh summon_animals.sh)"
 
 echo "== BlueMap"
