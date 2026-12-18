@@ -43,3 +43,10 @@
 2857 34 -1222 minecraft:rail  # metro under Pitkäsilta
 3523 44 1454 minecraft:smooth_stone  # Suomenlinna service tunnel under the sea
 1880 71 -462 minecraft:gray_concrete  # Kamppi bus terminal floor
+891 66 1848 minecraft:polished_blackstone  # LJ7 bollard (satama)
+957 65 1766 minecraft:light_gray_concrete  # LJ7 linkspan deck
+902 75 1795 minecraft:stone_brick_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]  # gangway A first step
+3302 65 480 minecraft:smooth_quartz_slab[type=top,waterlogged=false]  # Olympia check-in desk
+3815 65 173 minecraft:smooth_quartz_slab[type=top,waterlogged=false]  # Katajanokka K8 desk
+783 69 1238 minecraft:oak_door  # Länsisatamankatu 39 B flat entrance
+795 69 1246 minecraft:blackstone  # Länsisatamankatu 39 B sauna stove
