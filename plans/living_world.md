@@ -30,6 +30,8 @@ a player needs to live there. Status: proposal, nothing built yet.
 4. **Interiors from rules, not plans.** Brochure plans gave one clean building out of seven tried. For 5,000
    buildings the interiors must be generated from the register (footprint, storeys, number of flats, use).
    Buildings with real plans keep them.
+   Owner's rule (2026-12-18): insides may be changed to suit villagers; floor counts and plans need not be
+   accurate. Only the outside stays true to the city.
 
 ## Phases
 
