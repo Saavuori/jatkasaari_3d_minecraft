@@ -16,7 +16,8 @@ NAME=$WORLD_NAME
 ALIAS=$WORLD_ALIAS
 BASE=$MC_DATA
 DIM=$BASE/world/dimensions/minecraft/$NAME
-SPAWN="829,72,979"           # Hyväntoivonpuisto (the pilot's spawn), x,y,z
+SPAWN="829,72,979"           # Hyväntoivonpuisto, x,y,z
+[ "${LIVE:-0}" = 1 ] && SPAWN="813,71,1264"      # the living pilot block's yard, by the bell
 # data box in world blocks (config.py BOX_X0..BOX_X1, BOX_Z0..BOX_Z1)
 X0=-3200; X1=4600; Z0=-1500; Z1=2700
 CX=$(( (X0 + X1) / 2 )); CZ=$(( (Z0 + Z1) / 2 )); RX=$(( (X1 - X0) / 2 )); RZ=$(( (Z1 - Z0) / 2 ))
@@ -32,8 +33,9 @@ if [ "${1:-}" = after-chunky ]; then
   host "docker exec -u $MC_UID $MC_CONTAINER sed -i 's/^force-load-existing-chunks: true/force-load-existing-chunks: false/' /data/plugins/Chunky/config.yml" 2>/dev/null
   rc "chunky reload"
   echo "Chunky force-load-existing-chunks is back to false"
-  if [ -s "out/last_changed_$NAME" ]; then
-    for r in $(cat "out/last_changed_$NAME"); do       # re-render only the replaced regions
+  [ "${LIVE:-0}" = 1 ] && exit 0      # no BlueMap map for the living world
+  if [ -s "$OUT/last_changed_$NAME" ]; then
+    for r in $(cat "$OUT/last_changed_$NAME"); do       # re-render only the replaced regions
       rx=$(echo "$r" | cut -d. -f2); rz=$(echo "$r" | cut -d. -f3)
       rc "bluemap force-update $NAME $((rx * 512 + 256)) $((rz * 512 + 256)) 363"
     done
@@ -53,7 +55,7 @@ if [ "$MODE" != full ]; then
   [ "$MODE" = dry ] && exit 0
   CORNERS=$(plan box $(echo $CHANGED | tr ' ' ','))
 else
-  CHANGED=$(cd out/region && ls r.*.mca)
+  CHANGED=$(cd $OUT/region && ls r.*.mca)
   CORNERS="$X0 $Z0 $((X1 - 1)) $((Z1 - 1))"
 fi
 
@@ -64,7 +66,7 @@ if host "test -d $DIM" 2>/dev/null; then
   if ! printf '%s' "$who" | grep -q "$ALIAS: empty"; then
     echo "players are in $NAME (or mv who failed), not replacing it"; exit 1
   fi
-  since=$(cat "out/last_deploy_$NAME" 2>/dev/null || echo 0)   # changes before the last deploy were replaced
+  since=$(cat "$OUT/last_deploy_$NAME" 2>/dev/null || echo 0)   # changes before the last deploy were replaced
   only=""; [ "$MODE" = full ] || only="--regions $(echo $CHANGED | tr ' ' ',')"
   if ! (cd scripts && ../$PY coreprotect_check.py $NAME --since "$since" $only); then
     [ "${FORCE:-0}" = 1 ] || { echo "CoreProtect shows player builds in $NAME; FORCE=1 to replace anyway"; exit 1; }
@@ -91,23 +93,33 @@ else      # entities and POIs only of the replaced regions (the rest keep theirs
 fi
 n=0; ne=0
 for r in $CHANGED; do
-  host "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "out/region/$r" 2>/dev/null
+  host "cat > $DIM/region/$r.tmp && mv $DIM/region/$r.tmp $DIM/region/$r" < "$OUT/region/$r" 2>/dev/null
   n=$((n + 1))
-  if [ -f "out/entities/$r" ]; then      # the region's build-time mobs (the old entity file is gone)
-    host "cat > $DIM/entities/$r.tmp && mv $DIM/entities/$r.tmp $DIM/entities/$r" < "out/entities/$r" 2>/dev/null
+  if [ -f "$OUT/entities/$r" ]; then      # the region's build-time mobs (the old entity file is gone)
+    host "cat > $DIM/entities/$r.tmp && mv $DIM/entities/$r.tmp $DIM/entities/$r" < "$OUT/entities/$r" 2>/dev/null
     ne=$((ne + 1))
   fi
 done
 echo "   $n region files, $ne entity files"
-if [ "$MODE" = full ]; then plan record-all $NAME; rm -f "out/last_changed_$NAME"
-else plan record $NAME $CHANGED; echo $CHANGED > "out/last_changed_$NAME"; fi
-date +%s > "out/last_deploy_$NAME"     # CoreProtect changes before this moment are replaced by this deploy
+if [ "$MODE" = full ]; then plan record-all $NAME; rm -f "$OUT/last_changed_$NAME"
+else plan record $NAME $CHANGED; echo $CHANGED > "$OUT/last_changed_$NAME"; fi
+date +%s > "$OUT/last_deploy_$NAME"     # CoreProtect changes before this moment are replaced by this deploy
 host "docker exec -u 0 $MC_CONTAINER chown -R $MC_UID:$MC_UID /data/world/dimensions/minecraft/$NAME" 2>/dev/null
 
 echo "== loading and configuring"
 rc "mv load $NAME"
 sleep 3
 rc "mv modify $NAME set alias $ALIAS"
+if [ "${LIVE:-0}" = 1 ]; then
+  # The living city: survival with a day cycle, so villagers sleep, work and farm. No monsters at first.
+  rc "mv modify $NAME set gamemode survival"
+  rc "mv modify $NAME set difficulty easy"
+  rc "mv modify $NAME set pvp false"
+  for g in "spawn_mobs true" "spawn_monsters false" "mob_griefing true" "fire_spread_radius_around_player 0" \
+           "advance_time true" "advance_weather true" "keep_inventory true"; do
+    rc "execute in minecraft:$NAME run gamerule $g"
+  done
+else
 # Creative like `helsinki` (decided 2026-12-16, after a survival period): no mobs, no griefing or fire,
 # noon and clear weather frozen, and its own inventory so creative items can't reach the survival worlds.
 rc "mv modify $NAME set gamemode creative"
@@ -119,6 +131,7 @@ for g in "spawn_mobs false" "mob_griefing false" "fire_spread_radius_around_play
 done
 rc "time noon $NAME"          # EssentialsX syntax (vanilla /time has no world clock for this dimension)
 rc "weather $NAME sun"
+fi
 rc "mvinv remove-worlds default $NAME" || true
 rc "lp group default permission set multiverse.teleport.self.w.$NAME true"
 # vanilla border as a loose square around everything; the exact rectangle is a ChunkyBorder
@@ -132,6 +145,7 @@ rc "chunky border add" || true
 echo "== park animals (summoned: the deploy replaced the entity files, which hold only the build-time mobs)"
 sh summon_animals.sh || echo "summoning the park animals failed (re-run: sh summon_animals.sh)"
 
+if [ "${LIVE:-0}" != 1 ]; then      # no BlueMap map for the living world
 echo "== BlueMap"
 host "cat > $BASE/plugins/BlueMap/maps/$NAME.conf && docker exec -u 0 $MC_CONTAINER chown $MC_UID:$MC_UID /data/plugins/BlueMap/maps/$NAME.conf" 2>/dev/null <<EOF
 world: "world"
@@ -167,6 +181,7 @@ marker-sets: {
 }
 EOF
 rc "bluemap reload"
+fi
 
 echo "== pre-loading with Chunky (upgrades the 1.21 chunks to the server version)"
 host "docker exec -u $MC_UID $MC_CONTAINER sed -i 's/^force-load-existing-chunks: false/force-load-existing-chunks: true/' /data/plugins/Chunky/config.yml" 2>/dev/null

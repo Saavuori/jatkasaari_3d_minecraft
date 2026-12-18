@@ -4,6 +4,13 @@
 . ./server.env
 MC_SSH=${MC_SSH:-}; MC_CONTAINER=${MC_CONTAINER:-mc-java}; MC_UID=${MC_UID:-1000}
 WORLD_NAME=${WORLD_NAME:-jatkasaari}; WORLD_ALIAS=${WORLD_ALIAS:-Jatkasaari}; DOG_OWNER_UUID=${DOG_OWNER_UUID:-}
+# LIVE=1: the living city (villagers, survival) instead of the clean model. It is built with
+#   HMC_OUT=out_live python scripts/build.py --drafts     and deployed with     LIVE=1 sh deploy.sh
+OUT=out
+if [ "${LIVE:-0}" = 1 ]; then
+  WORLD_NAME=${LIVE_WORLD_NAME:-helsinki_live}; WORLD_ALIAS=${LIVE_WORLD_ALIAS:-HelsinkiLive}; OUT=out_live
+  HMC_OUT="$(pwd)/out_live"; export HMC_OUT
+fi
 export MC_SSH MC_CONTAINER MC_DATA MC_UID WORLD_NAME WORLD_ALIAS DOG_OWNER_UUID
 # Git Bash on Windows would rewrite the NAS path for Windows programs (python); keep it as it is
 export MSYS2_ENV_CONV_EXCL="${MSYS2_ENV_CONV_EXCL:+$MSYS2_ENV_CONV_EXCL;}MC_DATA"

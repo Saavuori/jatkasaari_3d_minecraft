@@ -14,3 +14,4 @@ __pycache__/
 
 # brochure / third-party crops used while modelling stay local
 features/*/sources/
+out_live/
