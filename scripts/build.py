@@ -884,14 +884,25 @@ def render_top(G):
 
 
 def _write(args):
-    rx, rz, grid_path, states, out, gx0, gz0 = args
+    """Write one region: its blocks with their block entities to out/region, its mobs to out/entities.
+    bes / ents: SNBT strings of this region's block entities and mobs (extras.by_region)."""
+    rx, rz, grid_path, states, out, gx0, gz0, bes, ents = args
+    import extras
+    import tilecache
     G = np.load(grid_path, mmap_mode="r")
     lx, lz = rx * 512 - gx0, rz * 512 - gz0
     sub = np.ascontiguousarray(G[lx:lx + 512, lz:lz + 512])
     path = out / f"r.{rx}.{rz}.mca"
-    mca.write_region(path, rx, rz, sub, 0, states)
-    import tilecache
-    return rx, rz, tilecache.file_sha(path)
+    mca.write_region(path, rx, rz, sub, 0, states, extras.by_chunk(bes))
+    epath = out.parent / "entities" / path.name
+    esha = None
+    if ents:
+        epath.parent.mkdir(parents=True, exist_ok=True)
+        mca.write_entities(epath, rx, rz, extras.by_chunk(ents))
+        esha = tilecache.file_sha(epath)
+    elif epath.exists():
+        epath.unlink()                  # the region has no mobs any more
+    return rx, rz, tilecache.file_sha(path), esha
 
 
 _PARK_GRID = {"cells": 0}
@@ -924,6 +935,7 @@ def run_features(feats, phase, ctx, reports, tracker=None):
             continue
         t0 = time.time()
         before = ctx["G"].copy()
+        n_be, n_ent = len(ctx["block_entities"]), len(ctx["entities"])
         r = f.load()(ctx)
         changed = (ctx["G"] != before).any(axis=2)
         if tracker:
@@ -933,6 +945,9 @@ def run_features(feats, phase, ctx, reports, tracker=None):
         r.setdefault("name", f.title)
         r["feature"] = f.id
         r["seconds"] = round(time.time() - t0, 1)
+        if len(ctx["block_entities"]) > n_be or len(ctx["entities"]) > n_ent:
+            r["block_entities"] = len(ctx["block_entities"]) - n_be
+            r["entities"] = len(ctx["entities"]) - n_ent
         xs, zs = np.nonzero(changed)
         r["written"] = None
         if len(xs):
@@ -1000,7 +1015,9 @@ def build_tile(core, write, feats, use_cache=True, tracker=None):
     ctx = dict(G=G, P=P, ytop=ytop, dem=dem, sea=sea, mesh=mesh, osm=osm, rasterize=rasterize,
                osm_line=osm_line, mesh_lookup=mesh_lookup, building_mask=bmask,
                SEABED=SEABED, SEA_TOP=SEA_TOP, ortho=ortho, deck=deck, label=label, place_tree=place_tree,
-               tree_skip=np.zeros((W, D), bool), footprint=np.zeros((W, D), bool))
+               tree_skip=np.zeros((W, D), bool), footprint=np.zeros((W, D), bool),
+               # sign texts, chest contents ... and mobs of the features, in world coordinates (extras.py)
+               block_entities=[], entities=[])
     feature_reports = {}
     run_features(feats, "pre_trees", ctx, feature_reports, tracker)
     label[ctx["footprint"] & (label == 0)] = 1 << 30      # feature buildings: a sentinel id, not a register id
@@ -1043,13 +1060,27 @@ def build_tile(core, write, feats, use_cache=True, tracker=None):
     grid_path = C.WORK / "grid_tile.npy"
     np.save(grid_path, G)
     json.dump({"states": P.states, "gx0": C.GX0, "gz0": C.GZ0}, open(C.WORK / "grid_tile.json", "w"))
+    # block entities and mobs: every tile that holds the feature has them, the tile whose core holds
+    # the block writes them (like the blocks)
+    import extras
+    bes = extras.in_core(ctx["block_entities"], core)
+    for be in bes:
+        x, y, z = extras.position(be)
+        if G[x - C.GX0, z - C.GZ0, y] == AIR:
+            print(f"  WARNING block entity {be.get('id')} at {x} {y} {z} has no block", flush=True)
+    bes, ents = extras.by_region(bes), extras.by_region(extras.in_core(ctx["entities"], core))
     del G, ctx
-    jobs = [(rx, rz, str(grid_path), list(P.states), region_dir, C.GX0, C.GZ0)
+    jobs = [(rx, rz, str(grid_path), list(P.states), region_dir, C.GX0, C.GZ0, bes.get((rx, rz), []),
+             ents.get((rx, rz), []))
             for rx, rz in C.regions() if cx0 <= rx * 512 < cx1 and cz0 <= rz * 512 < cz1]
+    summary["entities"] = {}
     with ProcessPoolExecutor(max_workers=4) as ex:
-        for rx, rz, sha in ex.map(_write, jobs):
+        for rx, rz, sha, esha in ex.map(_write, jobs):
             summary["regions"][f"r.{rx}.{rz}.mca"] = sha
-            print("  wrote region", rx, rz, flush=True)
+            if esha:
+                summary["entities"][f"r.{rx}.{rz}.mca"] = esha
+            print("  wrote region", rx, rz, f"({len(bes.get((rx, rz), []))} block entities, "
+                  f"{len(ents.get((rx, rz), []))} mobs)", flush=True)
     return summary
 
 
@@ -1100,6 +1131,7 @@ USAGE = """usage: build.py [--changed] [--tile X,Z] [--feature ID[,ID...]] [--dr
   --feature IDS   only tiles that these features touch; the named features are built even as drafts
   --drafts        also build draft features (status = "draft")
   --no-write      previews and reports only, no region files
+                  (HMC_OUT=DIR in the environment writes to DIR/region and DIR/entities instead of out/)
   --no-cache      rebuild the plain map instead of using data/work/cache"""
 
 
@@ -1150,6 +1182,10 @@ def main(argv=None):
         if write:
             man["tiles"][TC.tile_name(core)] = summary
             man["regions"].update(summary["regions"])
+            ents = man.setdefault("entities", {})
+            for r in summary["regions"]:                 # the tile's regions: their mobs are replaced too
+                ents.pop(r, None)
+            ents.update(summary["entities"])
             TC.save_manifest(man)
     bridges_all, feats_all = _compose_outputs()
     for r in bridges_all:

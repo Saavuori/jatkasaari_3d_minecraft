@@ -19,6 +19,7 @@ One row per feature being added or improved. Pick from **Ideas**. When an agent 
 | underground | Helsinki underground from published sources: metro tunnels and 5 stations with entrance shafts, KEHU service tunnel + parking cavern, Kluuvi tunnel, Kamppi bus terminal, Mallaskatu tunnel, Suomenlinna service tunnel, Kaisantunneli | merged | live |
 | satama | Port of Helsinki: T2 with interiors, LJ7 linkspan and gangways to Megastar, check-in, marshalling, quay furniture (LJ5-LJ8, LHB-LHD, EO1/EO2, EMA, EKL/EK6/EK7, ERA), Olympia terminal and Katajanokka K8 rebuilt | merged | live |
 | jatka_interiors | real floor-by-floor interiors from published vector floor plans, second pass: Länsisatamankatu 39 B (HASO Atlantinkaari B), 8 storeys, 42 of 43 register flats as rooms with one entrance each, no walls opened; the other 6 first-pass buildings dropped (see research.md) | merged | live |
+| living_pilot | living Helsinki pilot (plans/living_world.md): build tools for block entities and build-time mobs, a rule-based interior generator, 10 buildings round Länsisatamankatu 37-39 fitted out (552 flats, 4 shops), 26 villagers, bell, vegetable plot, cats | feature/living_pilot, agent | ready for review; draft; changes scripts/ (build.py, mca.py, extras.py, walk.py, probe.py, check.py, deploy.sh) |
 
 ## Ideas
 

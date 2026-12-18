@@ -1,0 +1,18 @@
+id = "living_pilot"
+title = "Living Helsinki pilot: generated interiors, villagers and a yard round Länsisatamankatu 37-39"
+phase = "landmark"
+order = 99                           # after every building feature: it only fits out plain shells
+area = [634, 1101, 965, 1365]
+entry = "feature:build"
+status = "draft"
+sources = ["features/living_pilot/research.md", "data/raw/Rakennukset_alue_rekisteritiedot.json", "data/raw/osm.json"]
+
+[pilot]
+# register ids (Helsinki building register "id"); buildings another feature has rebuilt are skipped by
+# the shell check, so 877118 (jatka_interiors) and 879462/879921/879922 (hitas_ahdinlaituri) are not listed
+buildings = [874596, 874597, 874598, 877116, 877117, 872859, 873333, 794943, 793683, 793896]
+
+[pilot.yard]                         # the only blocks outside the buildings (world cells)
+bell = [811, 1263]
+plot = [809, 1268, 818, 1275]
+cats = [[806, 1267], [815, 1281]]

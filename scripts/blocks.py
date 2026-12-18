@@ -129,6 +129,16 @@ EXTRA_RGB.update({
     "smoker": (90, 86, 80), "spruce_trapdoor": (114, 84, 48), "white_carpet": (234, 236, 237), "white_stained_glass": (240, 240, 240),
     "yellow_carpet": (249, 198, 39), "yellow_wool": (249, 198, 39),
 })
+# review colours for the living-city interiors (living_pilot, 2026-12-18)
+EXTRA_RGB.update({
+    "beetroots": (95, 130, 50), "bell": (250, 210, 60), "brewing_stand": (120, 110, 90), "carrots": (80, 140, 45),
+    "cartography_table": (104, 87, 67), "chest": (162, 114, 40), "composter": (112, 70, 31), "crafting_table": (150, 110, 70),
+    "dropper": (120, 120, 120), "farmland": (82, 44, 15), "fletching_table": (197, 180, 133), "furnace": (95, 95, 95),
+    "grindstone": (142, 142, 142), "lectern": (175, 138, 82), "light_blue_bed": (58, 175, 217), "lime_bed": (112, 185, 25),
+    "loom": (142, 119, 91), "oak_slab": (162, 130, 78), "oak_wall_sign": (162, 130, 78), "oak_fence": (162, 130, 78),
+    "potatoes": (90, 150, 50), "red_bed": (161, 39, 34), "smithing_table": (57, 58, 70), "stonecutter": (123, 118, 111),
+    "water_cauldron": (45, 90, 190), "wheat": (205, 175, 80), "yellow_bed": (249, 198, 39), "blast_furnace": (80, 80, 85),
+})
 SUFFIX_BASE = {"polished_deepslate_slab": "polished_deepslate", "polished_andesite_slab": "polished_andesite",
                "stone_brick_slab": "stone_bricks", "spruce_slab": "spruce_planks",
                "smooth_stone_slab": "smooth_stone", "andesite_slab": "andesite", "andesite_wall": "andesite",
