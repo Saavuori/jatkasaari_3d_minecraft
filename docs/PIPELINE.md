@@ -83,6 +83,13 @@ ctx["entities"].append(extras.cat(x + 0.5, y, z + 0.5, "black"))
   targets cannot be reached from a start cell. `step_up=0.5` is a walk without jumping. Feature tests use
   it for beds, workstations and flat doors.
 - `python scripts/test_extras.py` tests all of the above on a small region.
+- **The living city.** `features/living_city` (status `draft`, so only `build.py --drafts` builds it, for
+  the survival world `helsinki_live`) fits out every plain register building of the map with rooms,
+  stairs, villagers and their workstations, and places bells and vegetable plots. It runs last and
+  touches only shells nobody else has built in. Its rules and numbers are in its `research.md`;
+  `python features/living_city/test_living_city.py` checks three areas, `--totals` prints the numbers of
+  the last whole build. A new landmark feature must be added to `[city] exclude` in its `feature.toml`
+  (the test says so).
 
 ## Commands
 
@@ -91,6 +98,7 @@ ctx["entities"].append(extras.cat(x + 0.5, y, z + 0.5, "black"))
 | `python scripts/new_feature.py ID "Title" --kind building` | new feature folder from a template |
 | `python scripts/build.py --feature ID --no-write` | build only the tiles ID touches, previews only |
 | `python scripts/check.py ID [--measure]` | checks (see below), writes `features/ID/review.png` |
+| `python scripts/check.py ID --tiles=4,1;4,2` | the same on chosen tiles only (a feature that covers the whole map) |
 | `python scripts/test_spec_building.py` | the data specs give the same blocks as their Python modules |
 | `python scripts/build.py --changed` | rebuild only the tiles whose code, data or features changed |
 | `python scripts/region_tool.py diffdir A B` | compare two region folders block by block |

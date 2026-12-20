@@ -1,0 +1,2384 @@
+[
+[
+"node",
+57715360,
+183.0,
+393.3,
+{
+"name": "Ravintola Hima & Sali",
+"amenity": "restaurant",
+"level": "1"
+}
+],
+[
+"node",
+57720046,
+842.4,
+310.1,
+{
+"name": "Amsterdam",
+"amenity": "pub"
+}
+],
+[
+"node",
+59967449,
+652.7,
+198.0,
+{
+"name": "K-Citymarket",
+"shop": "supermarket",
+"brand": "K-Citymarket",
+"level": "-1"
+}
+],
+[
+"node",
+59967450,
+600.3,
+206.7,
+{
+"name": "Ruoholahden apteekki",
+"amenity": "pharmacy",
+"level": "1"
+}
+],
+[
+"node",
+68734026,
+1673.2,
+522.1,
+{
+"name": "Malja",
+"amenity": "bar"
+}
+],
+[
+"node",
+75772337,
+1196.4,
+221.8,
+{
+"name": "Kotipizza",
+"amenity": "fast_food",
+"brand": "Kotipizza"
+}
+],
+[
+"node",
+76624351,
+1687.1,
+10.8,
+{
+"name": "Pueblo",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+146456045,
+845.7,
+270.4,
+{
+"name": "Fournos Cafe",
+"amenity": "cafe",
+"brand": "Espresso House"
+}
+],
+[
+"node",
+146464190,
+839.6,
+289.7,
+{
+"name": "Notre Dam Pub & Cafe",
+"amenity": "pub"
+}
+],
+[
+"node",
+146464359,
+841.7,
+300.7,
+{
+"name": "Meritähti",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+146489323,
+389.5,
+272.4,
+{
+"name": "Café Cable",
+"amenity": "cafe"
+}
+],
+[
+"node",
+146490918,
+503.6,
+266.9,
+{
+"name": "Helsingin akvaariokeskus",
+"shop": "pet"
+}
+],
+[
+"node",
+146506541,
+896.0,
+203.0,
+{
+"name": "Picnic Ruoholahti",
+"amenity": "cafe"
+}
+],
+[
+"node",
+146507636,
+919.9,
+237.2,
+{
+"name": "Sewa",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+235416001,
+1502.1,
+128.5,
+{
+"name": "K-Market",
+"shop": "convenience",
+"brand": "K-Market"
+}
+],
+[
+"node",
+309677296,
+1736.1,
+995.2,
+{
+"name": "Burger Company",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+324161233,
+1733.3,
+465.9,
+{
+"name": "Alko",
+"shop": "alcohol",
+"brand": "Alko"
+}
+],
+[
+"node",
+446883699,
+1525.7,
+151.6,
+{
+"name": "Kulmakahvi 48",
+"shop": "kiosk",
+"amenity": "cafe"
+}
+],
+[
+"node",
+474427323,
+1520.5,
+344.1,
+{
+"name": "Retronomi",
+"shop": "interior_decoration"
+}
+],
+[
+"node",
+526787866,
+843.7,
+449.6,
+{
+"name": "Burgers & Wine",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+600096226,
+677.8,
+185.2,
+{
+"name": "Alko",
+"shop": "alcohol",
+"brand": "Alko",
+"level": "-1"
+}
+],
+[
+"node",
+796868525,
+1173.7,
+367.5,
+{
+"name": "One Pint Pub",
+"amenity": "pub"
+}
+],
+[
+"node",
+868818402,
+1716.0,
+452.3,
+{
+"name": "Hietalahden apteekki",
+"amenity": "pharmacy"
+}
+],
+[
+"node",
+962999980,
+1671.4,
+110.1,
+{
+"name": "Cafferino Oba",
+"amenity": "cafe"
+}
+],
+[
+"node",
+962999988,
+1619.4,
+146.4,
+{
+"name": "Kalevan Krouvi",
+"amenity": "pub"
+}
+],
+[
+"node",
+1007873319,
+1662.2,
+277.0,
+{
+"name": "Särdough",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1063838441,
+526.3,
+206.8,
+{
+"name": "K-Rauta",
+"shop": "hardware",
+"brand": "K-Rauta",
+"level": "1"
+}
+],
+[
+"node",
+1063853550,
+574.1,
+145.9,
+{
+"name": "Terveystalo Ruoholahti",
+"amenity": "clinic"
+}
+],
+[
+"node",
+1063856974,
+855.2,
+279.8,
+{
+"name": "K-Market",
+"shop": "convenience",
+"brand": "K-Market"
+}
+],
+[
+"node",
+1076883543,
+600.3,
+215.6,
+{
+"name": "Parturi-kampaamo Hiusfashion",
+"shop": "hairdresser",
+"level": "1"
+}
+],
+[
+"node",
+1080591415,
+1171.9,
+185.0,
+{
+"name": "Ruyi",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1190965028,
+813.2,
+479.9,
+{
+"name": "Hammaslääkäriasema Ruohonjuuri",
+"amenity": "dentist"
+}
+],
+[
+"node",
+1375925295,
+1393.8,
+362.9,
+{
+"name": "Bistro Gimis",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1377247132,
+1421.5,
+193.3,
+{
+"name": "Ravintola Kannas",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1377250652,
+1593.9,
+248.3,
+{
+"name": "Aangan",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1377250654,
+1653.2,
+354.5,
+{
+"name": "Hemingway's Hietalahti",
+"amenity": "pub"
+}
+],
+[
+"node",
+1377250655,
+1630.1,
+371.1,
+{
+"name": "Ravintola Pomo D’or",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1377250701,
+1704.1,
+246.6,
+{
+"name": "Ravintola Piilo",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1382297421,
+1496.6,
+40.8,
+{
+"name": "Halikarnas",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1405811450,
+1330.3,
+160.0,
+{
+"name": "Hiidenkivi",
+"shop": "hunting"
+}
+],
+[
+"node",
+1428947957,
+1208.2,
+1042.5,
+{
+"name": "Verkkokauppa.com",
+"shop": "electronics"
+}
+],
+[
+"node",
+1494352128,
+1157.3,
+598.5,
+{
+"name": "Wax&Beauty",
+"shop": "beauty"
+}
+],
+[
+"node",
+1519888704,
+870.3,
+759.5,
+{
+"name": "Ärrä",
+"shop": "kiosk",
+"brand": "Ärrä"
+}
+],
+[
+"node",
+1562375024,
+814.3,
+256.3,
+{
+"name": "Se",
+"shop": "bakery"
+}
+],
+[
+"node",
+1562375059,
+808.7,
+245.7,
+{
+"name": "Parturi M Room",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1603976315,
+933.6,
+433.9,
+{
+"name": "Pro Clip",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1617962080,
+923.7,
+316.9,
+{
+"name": "Octopus Parturi-kampaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1618069505,
+1225.1,
+1004.5,
+{
+"name": "Subway",
+"amenity": "fast_food",
+"brand": "Subway"
+}
+],
+[
+"node",
+1662685127,
+984.1,
+233.3,
+{
+"name": "Pub Chen",
+"amenity": "pub"
+}
+],
+[
+"node",
+1662685128,
+891.2,
+260.1,
+{
+"name": "Urban Hair",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1664655729,
+1222.2,
+1026.4,
+{
+"name": "Posti",
+"amenity": "post_office"
+}
+],
+[
+"node",
+1664655730,
+1040.1,
+232.0,
+{
+"name": "Salon Cutside",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1684979370,
+779.1,
+-45.0,
+{
+"name": "Laituri",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1759387767,
+1229.5,
+1012.5,
+{
+"name": "Helsingin Nallepaja",
+"shop": "toys"
+}
+],
+[
+"node",
+1819819004,
+1134.1,
+562.8,
+{
+"name": "K-Market",
+"shop": "convenience",
+"brand": "K-Market"
+}
+],
+[
+"node",
+1877739970,
+1696.5,
+121.6,
+{
+"name": "GROOM Classic",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+1913091197,
+1255.7,
+119.5,
+{
+"name": "Pihka Meclu",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+1972086284,
+1315.9,
+139.0,
+{
+"name": "Alepa",
+"shop": "convenience",
+"brand": "Alepa"
+}
+],
+[
+"node",
+2135965255,
+561.3,
+45.7,
+{
+"name": "Lounasbistro Dylan Milk",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+2264313695,
+1684.4,
+128.1,
+{
+"name": "Apéro",
+"amenity": "pub"
+}
+],
+[
+"node",
+2264313703,
+1532.9,
+158.5,
+{
+"name": "Konstan Möljä",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+2410697256,
+1104.2,
+571.0,
+{
+"name": "Siam Thai Modern Restaurant",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+2476642833,
+964.6,
+156.1,
+{
+"name": "Lääkärikeskus MEDFIN",
+"amenity": "doctors"
+}
+],
+[
+"node",
+2624409832,
+898.8,
+150.5,
+{
+"name": "Food and Co Ruoholahti",
+"amenity": "restaurant",
+"brand": "Sodexo"
+}
+],
+[
+"node",
+2926363157,
+890.9,
+272.5,
+{
+"name": "Hao Asian Market",
+"shop": "convenience"
+}
+],
+[
+"node",
+3273443796,
+1018.1,
+231.8,
+{
+"name": "Super Pesula",
+"shop": "laundry"
+}
+],
+[
+"node",
+3454722800,
+616.7,
+204.5,
+{
+"name": "Musti ja Mirri",
+"shop": "pet",
+"brand": "Musti ja Mirri",
+"level": "1"
+}
+],
+[
+"node",
+3495109602,
+723.8,
+193.7,
+{
+"name": "Burger King",
+"amenity": "fast_food",
+"brand": "Burger King",
+"level": "1"
+}
+],
+[
+"node",
+3631937330,
+637.3,
+193.2,
+{
+"name": "JYSK",
+"shop": "furniture",
+"brand": "JYSK",
+"level": "2"
+}
+],
+[
+"node",
+3675191966,
+1610.0,
+63.1,
+{
+"name": "GROOM Garage",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+3679339750,
+1234.1,
+799.9,
+{
+"name": "Mount Kailash",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+3934131773,
+1293.9,
+278.7,
+{
+"name": "Konttiravintola Morton",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4150191031,
+1671.2,
+269.7,
+{
+"name": "Super Bowl",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4150192019,
+1703.0,
+254.8,
+{
+"name": "Pieni astiakauppa",
+"shop": "kitchen"
+}
+],
+[
+"node",
+4150192789,
+1682.3,
+255.3,
+{
+"name": "Tokyo Street",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4150192791,
+1674.8,
+274.4,
+{
+"name": "Anna Koo",
+"shop": "gift"
+}
+],
+[
+"node",
+4161342845,
+1683.6,
+267.7,
+{
+"name": "Mama's Phở",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4244587995,
+1205.2,
+599.8,
+{
+"name": "Jätkäsaaren kirjasto",
+"amenity": "library"
+}
+],
+[
+"node",
+4393754991,
+665.8,
+188.5,
+{
+"name": "Tokmanni",
+"shop": "variety_store",
+"brand": "Tokmanni",
+"level": "2"
+}
+],
+[
+"node",
+4479286495,
+1711.4,
+460.1,
+{
+"name": "Ravintola Salve",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4583532892,
+528.4,
+102.5,
+{
+"name": "Helsingin Magneettikuvaus",
+"amenity": "doctors"
+}
+],
+[
+"node",
+4583579692,
+1495.5,
+355.6,
+{
+"name": "Soho Parturi-kampaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+4606140399,
+1272.6,
+689.8,
+{
+"name": "Kitchen & Table by Marcus Samuelsson",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4747221532,
+1637.1,
+315.2,
+{
+"name": "Valanti",
+"shop": "kitchen"
+}
+],
+[
+"node",
+4747221543,
+1691.3,
+123.5,
+{
+"name": "PetSpa",
+"shop": "pet_grooming"
+}
+],
+[
+"node",
+4747221549,
+1740.3,
+87.3,
+{
+"name": "Galleria Lissu Lundström",
+"shop": "art"
+}
+],
+[
+"node",
+4747221553,
+1610.8,
+276.8,
+{
+"name": "Cilla's",
+"shop": "interior_decoration"
+}
+],
+[
+"node",
+4747221559,
+1684.6,
+100.2,
+{
+"name": "Blend Beauty",
+"shop": "beauty"
+}
+],
+[
+"node",
+4747221565,
+1731.9,
+92.9,
+{
+"name": "Karvaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+4747221569,
+1627.1,
+299.4,
+{
+"name": "Rubion",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+4747221581,
+1702.9,
+115.4,
+{
+"name": "Kampin Parkki",
+"shop": "car_parts"
+}
+],
+[
+"node",
+4856536993,
+1183.2,
+450.1,
+{
+"name": "Ompelimo Atelier 18",
+"shop": "tailor"
+}
+],
+[
+"node",
+4893481059,
+926.1,
+830.7,
+{
+"name": "Restaurant La Sirena Pizza & Grill",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+4893676500,
+1559.9,
+-4.0,
+{
+"name": "HTH Keittiöforum",
+"shop": "kitchen"
+}
+],
+[
+"node",
+4934445363,
+1491.7,
+49.3,
+{
+"name": "Machuolto Oy",
+"shop": "computer"
+}
+],
+[
+"node",
+4950531550,
+815.0,
+1756.0,
+{
+"name": "Panorama Bistro",
+"amenity": "restaurant",
+"level": "2"
+}
+],
+[
+"node",
+5019852101,
+1674.1,
+259.7,
+{
+"name": "Petiscaria",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+5056861816,
+1092.1,
+623.6,
+{
+"name": "Alepa",
+"shop": "convenience",
+"brand": "Alepa",
+"level": "1"
+}
+],
+[
+"node",
+5184037989,
+1128.5,
+667.8,
+{
+"name": "U.S nails",
+"shop": "beauty"
+}
+],
+[
+"node",
+5478693621,
+1614.1,
+-37.4,
+{
+"name": "studioKA",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+5604166537,
+441.7,
+159.0,
+{
+"name": "My Lunch",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+5678409435,
+939.5,
+198.7,
+{
+"name": "Tassumafia",
+"shop": "pet"
+}
+],
+[
+"node",
+5731009726,
+693.9,
+668.9,
+{
+"name": "Aza",
+"shop": "beauty"
+}
+],
+[
+"node",
+5827444978,
+1102.7,
+134.8,
+{
+"name": "HUS Kivunhoidon vastaanotto",
+"amenity": "clinic"
+}
+],
+[
+"node",
+5871150865,
+1283.5,
+598.5,
+{
+"name": "Clarion Sky Room",
+"amenity": "bar"
+}
+],
+[
+"node",
+5911332630,
+1731.1,
+195.3,
+{
+"name": "Halogen Galleria",
+"shop": "interior_decoration"
+}
+],
+[
+"node",
+6095700743,
+1242.0,
+911.8,
+{
+"name": "Urbine",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+6473798785,
+1191.2,
+1052.1,
+{
+"name": "Yeply",
+"shop": "bicycle"
+}
+],
+[
+"node",
+6512071269,
+781.7,
+808.5,
+{
+"name": "Elias döner kebab",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+6895669142,
+919.5,
+731.2,
+{
+"name": "Be My Guest",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+6899787082,
+716.7,
+844.0,
+{
+"name": "Ismet",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+7086261467,
+1179.3,
+765.1,
+{
+"name": "Siisti Kirppis",
+"shop": "clothes"
+}
+],
+[
+"node",
+7086261469,
+808.8,
+794.3,
+{
+"name": "Barley & Bait",
+"amenity": "pub"
+}
+],
+[
+"node",
+7086261470,
+707.3,
+863.1,
+{
+"name": "Boneless",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+7223091608,
+901.0,
+741.8,
+{
+"name": "Victoria Patisserie Jätkäsaari",
+"amenity": "cafe"
+}
+],
+[
+"node",
+7597482999,
+862.0,
+1162.5,
+{
+"name": "Lidl",
+"shop": "supermarket",
+"brand": "Lidl"
+}
+],
+[
+"node",
+7599788429,
+884.0,
+246.5,
+{
+"name": "Hesburger",
+"amenity": "fast_food",
+"brand": "Hesburger"
+}
+],
+[
+"node",
+7608086665,
+1698.5,
+118.3,
+{
+"name": "Kampin rengas ja akkupalvelu",
+"shop": "car_parts"
+}
+],
+[
+"node",
+7614713099,
+1147.4,
+599.4,
+{
+"shop": "clothes"
+}
+],
+[
+"node",
+7614713124,
+1137.9,
+708.2,
+{
+"name": "Blue Coral Beauty Salons",
+"shop": "beauty"
+}
+],
+[
+"node",
+7614713125,
+1157.7,
+685.2,
+{
+"name": "Karjalanpiirakkaleipomo Arffman",
+"shop": "bakery"
+}
+],
+[
+"node",
+7628361991,
+1166.4,
+791.5,
+{
+"name": "Yoko",
+"shop": "yes"
+}
+],
+[
+"node",
+7628362024,
+1169.9,
+841.1,
+{
+"name": "Runner’s High",
+"shop": "yes"
+}
+],
+[
+"node",
+7631582108,
+1223.4,
+706.6,
+{
+"name": "Fitness online",
+"shop": "yes",
+"level": "1"
+}
+],
+[
+"node",
+7648456263,
+956.7,
+903.1,
+{
+"name": "Hyväntoivon Kauneushoitola",
+"shop": "beauty"
+}
+],
+[
+"node",
+7648493674,
+439.7,
+729.3,
+{
+"name": "new life",
+"shop": "beauty",
+"level": "1"
+}
+],
+[
+"node",
+7648599746,
+1571.7,
+117.3,
+{
+"name": "Goose Pastabar",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+7648599753,
+1592.8,
+100.8,
+{
+"name": "Delice Beauty",
+"shop": "beauty",
+"level": "1"
+}
+],
+[
+"node",
+7648599759,
+1600.1,
+98.2,
+{
+"name": "Rose D'Orient",
+"shop": "beauty"
+}
+],
+[
+"node",
+7648599766,
+1623.7,
+83.2,
+{
+"name": "Paitakulma",
+"shop": "clothes"
+}
+],
+[
+"node",
+7651588448,
+608.0,
+836.4,
+{
+"name": "Huoltamo Helsinki",
+"shop": "massage"
+}
+],
+[
+"node",
+7651588451,
+587.2,
+850.0,
+{
+"name": "Chill Studio",
+"shop": "beauty"
+}
+],
+[
+"node",
+7651659380,
+625.2,
+791.0,
+{
+"name": "Barbers & Beer Company",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+7651659382,
+632.3,
+799.8,
+{
+"name": "Radical’Epil",
+"shop": "beauty"
+}
+],
+[
+"node",
+7652340691,
+745.0,
+635.9,
+{
+"name": "Tiamari Parturi ja kampaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+7652508447,
+1313.9,
+-908.6,
+{
+"shop": "furniture"
+}
+],
+[
+"node",
+7652508459,
+1303.6,
+-950.4,
+{
+"name": "Ateljee Aaria",
+"shop": "clothes"
+}
+],
+[
+"node",
+7652508465,
+1301.1,
+-960.9,
+{
+"shop": "clothes"
+}
+],
+[
+"node",
+7653197727,
+1627.9,
+85.2,
+{
+"name": "Med Spa",
+"shop": "beauty",
+"level": "1"
+}
+],
+[
+"node",
+7653197732,
+1634.7,
+98.0,
+{
+"name": "LaLinda",
+"shop": "massage"
+}
+],
+[
+"node",
+7653197758,
+1589.7,
+168.5,
+{
+"name": "Studio Anima",
+"shop": "massage"
+}
+],
+[
+"node",
+7655181397,
+549.0,
+679.2,
+{
+"name": "Honkatalot",
+"shop": "estate_agent",
+"level": "1"
+}
+],
+[
+"node",
+7655246570,
+623.1,
+1338.4,
+{
+"name": "Sen Viet",
+"amenity": "restaurant",
+"level": "1"
+}
+],
+[
+"node",
+7655620630,
+986.1,
+652.0,
+{
+"name": "Very Special Tattooing",
+"shop": "tattoo",
+"level": "1"
+}
+],
+[
+"node",
+7655620632,
+981.9,
+653.2,
+{
+"name": "R&J Hieronta ja Spa",
+"shop": "massage",
+"level": "1"
+}
+],
+[
+"node",
+7676979088,
+788.6,
+246.8,
+{
+"name": "Fotofennica",
+"shop": "camera"
+}
+],
+[
+"node",
+7676979114,
+737.7,
+382.0,
+{
+"name": "Bodysoul hyvinvointipalvelut",
+"shop": "beauty"
+}
+],
+[
+"node",
+7676979119,
+737.4,
+372.3,
+{
+"name": "Carisma Dent",
+"amenity": "dentist"
+}
+],
+[
+"node",
+7679381426,
+728.3,
+536.1,
+{
+"name": "Cmh",
+"shop": "massage",
+"level": "1"
+}
+],
+[
+"node",
+7699349700,
+1326.8,
+161.8,
+{
+"name": "Spey Clave",
+"shop": "fishing"
+}
+],
+[
+"node",
+7702050811,
+1873.6,
+-190.7,
+{
+"name": "Webscale Oy",
+"shop": "yes"
+}
+],
+[
+"node",
+7791910199,
+1242.1,
+890.2,
+{
+"name": "Minato",
+"amenity": "bar"
+}
+],
+[
+"node",
+7872565496,
+2700.2,
+138.8,
+{
+"name": "Magnetic head spa",
+"shop": "hairdresser",
+"level": "1"
+}
+],
+[
+"node",
+7874209660,
+1652.9,
+84.7,
+{
+"name": "Asenurkka",
+"shop": "weapons"
+}
+],
+[
+"node",
+8230436045,
+1114.3,
+604.5,
+{
+"name": "Musa Parturi-Kampaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+9141395020,
+1629.9,
+302.8,
+{
+"name": "Hilla Helsinki",
+"shop": "beauty"
+}
+],
+[
+"node",
+9176378919,
+643.3,
+1384.6,
+{
+"name": "Pizza Express",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9176378922,
+617.1,
+1196.7,
+{
+"name": "Baba's House",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9340780865,
+1440.9,
+179.6,
+{
+"name": "Anasa",
+"shop": "deli"
+}
+],
+[
+"node",
+9346755316,
+1534.8,
+209.0,
+{
+"name": "Minato Sushi",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9490274709,
+1039.9,
+615.2,
+{
+"name": "Pappa Peruna",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9562633417,
+890.9,
+279.1,
+{
+"name": "Oloni-klinikka",
+"amenity": "clinic"
+}
+],
+[
+"node",
+9562638017,
+918.0,
+256.3,
+{
+"name": "NV Beauty",
+"shop": "beauty"
+}
+],
+[
+"node",
+9562656117,
+928.2,
+231.5,
+{
+"name": "Ruoholahden kiropraktikkokeskus",
+"shop": "massage"
+}
+],
+[
+"node",
+9562656717,
+940.5,
+230.4,
+{
+"name": "Redken",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+9562763017,
+921.2,
+317.8,
+{
+"name": "Balance Beauty Com",
+"shop": "beauty"
+}
+],
+[
+"node",
+9695131217,
+1069.4,
+227.8,
+{
+"name": "Denova salonki",
+"shop": "beauty"
+}
+],
+[
+"node",
+9695140217,
+1091.6,
+227.8,
+{
+"name": "Beauty Elite",
+"shop": "beauty"
+}
+],
+[
+"node",
+9697831117,
+1213.6,
+293.9,
+{
+"name": "Nail Nation",
+"shop": "beauty"
+}
+],
+[
+"node",
+9725303717,
+1071.9,
+591.3,
+{
+"name": "Pizzeria Via Tribunali",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9868791958,
+1143.0,
+186.2,
+{
+"name": "The Pantry",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9907847809,
+198.5,
+317.0,
+{
+"name": "Ruoholahden terveysasema",
+"amenity": "clinic"
+}
+],
+[
+"node",
+9946866517,
+966.2,
+231.0,
+{
+"name": "DIF Döner",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+9949195717,
+598.9,
+685.5,
+{
+"name": "Mossy Nails",
+"shop": "beauty"
+}
+],
+[
+"node",
+10026502313,
+1381.7,
+139.8,
+{
+"name": "Pelican Self Storage",
+"shop": "storage_rental"
+}
+],
+[
+"node",
+10095070963,
+1191.9,
+129.9,
+{
+"name": "Ravintola Gresa",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10095106042,
+1110.8,
+137.4,
+{
+"name": "Antell Femma",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10116667154,
+1691.0,
+248.0,
+{
+"name": "Kamalig",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10126184054,
+1034.0,
+230.0,
+{
+"name": "Kauneuskeidas Heidi K.",
+"shop": "beauty"
+}
+],
+[
+"node",
+10147612714,
+1649.9,
+-67.7,
+{
+"name": "4 Cuts",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+10184175707,
+904.6,
+435.2,
+{
+"name": "Hymykeskus Ruoholahti",
+"amenity": "dentist"
+}
+],
+[
+"node",
+10184350205,
+1210.7,
+596.9,
+{
+"name": "Huutokonttorin Kanttiini",
+"amenity": "bar"
+}
+],
+[
+"node",
+10197832359,
+823.7,
+784.5,
+{
+"name": "Ax Restaurant",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10209002533,
+957.7,
+157.7,
+{
+"name": "Handlesbanken Ruoholahti",
+"amenity": "bank"
+}
+],
+[
+"node",
+10261161600,
+619.0,
+1024.1,
+{
+"name": "Pups 'n Pets",
+"amenity": "veterinary"
+}
+],
+[
+"node",
+10304633839,
+736.3,
+345.4,
+{
+"name": "Ino Salon",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+10721122141,
+1050.5,
+648.0,
+{
+"name": "Atlas",
+"amenity": "pharmacy"
+}
+],
+[
+"node",
+10837784267,
+1611.9,
+30.3,
+{
+"name": "Onni Hair",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+10867240154,
+726.3,
+839.9,
+{
+"name": "Koi Sushi",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10930004022,
+468.5,
+1168.1,
+{
+"name": "Mashiro Jätkäsaari",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10930004023,
+512.6,
+1197.7,
+{
+"name": "Restaurant & Bar Santa Clara",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10930004024,
+511.1,
+1231.1,
+{
+"name": "Kakuttaa",
+"amenity": "cafe"
+}
+],
+[
+"node",
+10930004025,
+673.9,
+1450.8,
+{
+"name": "Uuno Pinza",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+10964827702,
+1191.9,
+556.9,
+{
+"name": "Art Parturi Kampaamo",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+11164571306,
+728.2,
+914.0,
+{
+"name": "Banu Cafe",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+11240719966,
+646.2,
+61.0,
+{
+"name": "Roihu",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+11377513963,
+1692.9,
+257.5,
+{
+"name": "Mogs Soppakeittiö",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+11618415552,
+634.8,
+804.8,
+{
+"name": "Matkatoimisto Traveller",
+"shop": "travel_agency"
+}
+],
+[
+"node",
+11711721042,
+1554.5,
+130.4,
+{
+"name": "Nice Bike Pyörähuolto",
+"shop": "bicycle"
+}
+],
+[
+"node",
+11764038814,
+1083.8,
+230.8,
+{
+"name": "Ne Keksit",
+"shop": "bakery"
+}
+],
+[
+"node",
+11982804658,
+1582.2,
+-17.2,
+{
+"name": "HE Fysio",
+"shop": "massage"
+}
+],
+[
+"node",
+11982853542,
+1606.0,
+-33.9,
+{
+"name": "Body & Voice",
+"shop": "massage"
+}
+],
+[
+"node",
+11982861930,
+1630.2,
+-51.7,
+{
+"name": "Kavall",
+"shop": "convenience"
+}
+],
+[
+"node",
+11982869780,
+1618.7,
+-43.7,
+{
+"name": "Beauty by Eeva",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+11982879224,
+1622.6,
+-47.4,
+{
+"name": "Label Second Hand",
+"shop": "clothes"
+}
+],
+[
+"node",
+12066773593,
+1501.4,
+529.8,
+{
+"name": "Båt Bar & Terrace",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+12116885192,
+763.0,
+1016.6,
+{
+"name": "Pizza Hut",
+"amenity": "restaurant",
+"brand": "Pizza Hut"
+}
+],
+[
+"node",
+12116885193,
+769.8,
+1022.8,
+{
+"name": "Ginn",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+12529817266,
+1609.5,
+27.4,
+{
+"name": "Ottee",
+"shop": "clothes"
+}
+],
+[
+"node",
+12609360017,
+1149.4,
+513.9,
+{
+"name": "Formwerk",
+"shop": "interior_decoration"
+}
+],
+[
+"node",
+12787002703,
+847.4,
+354.4,
+{
+"name": "Ravintola Konservatorio",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+12791294145,
+754.3,
+410.2,
+{
+"name": "Faro Channelside Bar & Restaurant",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+12860885079,
+628.4,
+730.4,
+{
+"name": "Meli Cafe & Bakery",
+"amenity": "cafe"
+}
+],
+[
+"node",
+12864892451,
+1077.5,
+632.7,
+{
+"name": "Osuki Sushi Buffet Jätkäsaari",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+13008842344,
+808.6,
+315.7,
+{
+"name": "Noodle Story",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+13087473301,
+473.8,
+1169.0,
+{
+"name": "Krung Thep Thai Bistro",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+13153873001,
+679.5,
+1013.0,
+{
+"name": "Mulperipuu",
+"shop": "furniture"
+}
+],
+[
+"node",
+13231027660,
+438.4,
+1164.0,
+{
+"name": "Bar Baltic Bay",
+"amenity": "bar"
+}
+],
+[
+"node",
+13236741401,
+1592.6,
+77.8,
+{
+"name": "The Good Coffee Company",
+"amenity": "cafe"
+}
+],
+[
+"node",
+13244614601,
+1248.2,
+969.9,
+{
+"name": "McDonald's",
+"amenity": "fast_food",
+"brand": "McDonald's"
+}
+],
+[
+"node",
+13244623901,
+921.5,
+823.8,
+{
+"name": "18grams",
+"amenity": "cafe"
+}
+],
+[
+"node",
+13245369201,
+999.9,
+795.4,
+{
+"name": "Belle Baguette",
+"amenity": "cafe"
+}
+],
+[
+"node",
+13313664965,
+350.1,
+206.2,
+{
+"name": "Greenfinch",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+13335806334,
+372.9,
+227.1,
+{
+"name": "Demo",
+"amenity": "restaurant"
+}
+],
+[
+"node",
+13604843717,
+566.3,
+1260.9,
+{
+"name": "Hyvä Hieronta Helsinki",
+"shop": "massage"
+}
+],
+[
+"node",
+13716128501,
+1695.8,
+6.8,
+{
+"name": "Degree",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+13812823101,
+533.3,
+99.6,
+{
+"name": "Ebeling Hammaslääkärit",
+"amenity": "dentist"
+}
+],
+[
+"node",
+14051779464,
+520.8,
+-49.8,
+{
+"name": "Autoklinikka Ruoholahti",
+"shop": "car_repair"
+}
+],
+[
+"node",
+14161938933,
+1702.0,
+2.1,
+{
+"name": "Barber Shop Tea",
+"shop": "hairdresser"
+}
+],
+[
+"node",
+14330386226,
+907.4,
+1129.3,
+{
+"name": "Gold Coast Chicken",
+"amenity": "restaurant"
+}
+],
+[
+"way",
+28739860,
+1523.1,
+506.7,
+{
+"name": "Merimakasiini",
+"amenity": "restaurant"
+}
+],
+[
+"way",
+122595238,
+2188.1,
+-582.8,
+{
+"name": "Sokos",
+"shop": "department_store"
+}
+],
+[
+"way",
+445670852,
+1674.0,
+369.8,
+{
+"name": "Sandwitch club",
+"amenity": "cafe"
+}
+],
+[
+"way",
+625576876,
+1730.4,
+1476.8,
+{
+"name": "Löyly",
+"amenity": "restaurant"
+}
+]
+]
