@@ -23,7 +23,8 @@ from cityplan import h01
 GALLERY_DEPTH = 6            # wings up to 12 blocks wide inside get a corridor along one wall
 PITCH = 4                    # floor to floor: 3 blocks of air (the plain map often has 3 = 2 of air)
 FLOOR_BLOCKS = ("birch_planks", "polished_andesite")      # what build.build_buildings lays as floors
-SOFT = ("air", "light", "ladder")                          # shell interior besides the floors
+LEAVES = ("oak_leaves", "birch_leaves", "spruce_leaves")   # street trees reach into shells: cleared
+SOFT = ("air", "light", "ladder") + LEAVES                 # shell interior besides the floors
 NOT_ROOF = ("air", "light", "oak_leaves", "birch_leaves", "spruce_leaves", "oak_log", "birch_log",
             "spruce_log", "snow")
 PLANTS = ("air", "light", "short_grass", "tall_grass", "fern", "dandelion", "poppy", "oxeye_daisy",
@@ -62,7 +63,7 @@ def luts(P):
         arr = lambda group: np.array([n in group for n in names], bool)
         got = _LUT[key] = dict(n=len(names), names=names, soft=arr(SOFT), notroof=arr(NOT_ROOF),
                                floor=arr(FLOOR_BLOCKS), plant=arr(PLANTS), water=arr(("water", "bubble_column")),
-                               bell=arr(BELL_GROUND), grass=arr(PLOT_GROUND), rail=arr(("rail", "powered_rail")))
+                               bell=arr(BELL_GROUND), grass=arr(PLOT_GROUND), rail=arr(("rail", "powered_rail")), leaf=arr(LEAVES))
     return got
 
 
@@ -934,6 +935,8 @@ def furnish(use, room, entry, key, beds=0, chest=False, jobs=(), must=()):
             ft.thing("crafting_table")
         elif use == "retail" and n >= 80:
             _tables(ft, step=4, margin=2)
+    elif use == "office" and n >= 36 and h01(key, "meeting") < 0.25 and _tables(ft, step=3, margin=1):
+        pass                                                   # a meeting room: tables with seats
     elif use == "office":
         for k in range(max(1, min(6, n // 14))):
             t, front = ft.thing(TABLE, near_entry=bool(k % 2))
@@ -1455,7 +1458,13 @@ class Writer:
                 self.set(s, pl.door, y, door_st.format(f=FACING[(dx, dz)], h=h))
             counts["doors"] += 1
         # ---- 1. empty the shell and lay the new floors
-        if not keep_shell:
+        if keep_shell:                                        # only the leaves of street trees go
+            leaf = luts(P)["leaf"]
+            for c in sorted(inside):
+                col = s.sub[c[0], c[1]]
+                seg = col[s.gb + 1:int(s.lid[c])]
+                seg[leaf[seg]] = AIR
+        else:
             for c in sorted(inside):
                 top = int(s.top[c])
                 col = s.sub[c[0], c[1]]
@@ -1817,6 +1826,10 @@ def _free_ground(G, P, gx0, gz0, x0, z0, w, d, taken, clear=2):
         a0, b0, a1, b1 = max(e[0] - x0, 0), max(e[1] - z0, 0), min(e[2] - x0, w), min(e[3] - z0, d)
         if a0 < a1 and b0 < b1:
             ok[a0:a1, b0:b1] = False
+    import config as C
+    xs = np.arange(w)[:, None] + x0
+    zs = np.arange(d)[None, :] + z0
+    ok &= (xs >= C.BOX_X0) & (xs < C.BOX_X1) & (zs >= C.BOX_Z0) & (zs < C.BOX_Z1)       # the map box
     return ok
 
 

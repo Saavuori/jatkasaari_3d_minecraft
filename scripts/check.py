@@ -3,6 +3,8 @@
     python scripts/check.py ID [ID ...]      # check these features (drafts too)
     python scripts/check.py ID --measure     # also write the measured area into its feature.toml
     python scripts/check.py --all            # every reviewed/live feature
+    python scripts/check.py ID --tiles=4,1;4,2   # only these tiles (x,z as build.py --tile; for a feature
+                                             # that covers the whole map: neighbours check each other)
 
 For each feature it builds every tile the feature's area touches (from the tile cache, nothing is
 written to out/region) and records exactly which blocks the feature wrote. It then checks:
@@ -151,7 +153,7 @@ def render_review(fid, area, G, ctx, path):
     out.save(path)
 
 
-def check(ids, measure=False):
+def check(ids, measure=False, only_tiles=None):
     feats_all = FT.discover(include_drafts=True)
     by_id = {f.id: f for f in feats_all}
     built = [f for f in feats_all if f.status in FT.BUILT_STATUS or f.id in ids]
@@ -182,6 +184,11 @@ def check(ids, measure=False):
             x0, z0, x1, z1 = locate
             return x0 < gx0 + w and x1 > gx0 and z0 < gz0 + d and z1 > gz0
         tiles = [c for c in C.tiles() if touches(c)]
+        if only_tiles:
+            rs = C.regions()
+            rx0, rz0 = min(r[0] for r in rs), min(r[1] for r in rs)
+            tiles = [c for c in tiles if ((c[0] // 512 - rx0) // 2, (c[1] // 512 - rz0) // 2) in only_tiles]
+            print(f"  only the tiles {sorted(only_tiles)}: {len(tiles)} tile(s)")
         tr = Tracker([fid])
         t0 = time.time()
         review_src = None
@@ -326,7 +333,9 @@ def main():
     if not args:
         print(__doc__)
         sys.exit(2)
-    ok = check(args, measure="--measure" in sys.argv)
+    only = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--tiles=")), None)
+    only = {tuple(int(v) for v in t.split(",")) for t in only.split(";")} if only else None
+    ok = check(args, measure="--measure" in sys.argv and not only, only_tiles=only)
     sys.exit(0 if ok else 1)
 
 

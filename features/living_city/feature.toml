@@ -31,7 +31,7 @@ exclude = [
     [766, 1227, 823, 1257, "jatka_interiors"],
     [940, 1210, 1065, 1334, "kuplahalli"],
     [1074, 1016, 1182, 1114, "bunkkeri"],
-    [374, 1386, 436, 1464, "hitas_aruba"],
+    [369, 1375, 436, 1464, "hitas_aruba"],
     [451, 1346, 514, 1439, "hitas_atolli"],
     [782, 1288, 828, 1346, "hitas_ahdinlaituri"],        # its three register buildings (879462, 879921, 879922):
     [808, 1335, 856, 1366, "hitas_ahdinlaituri"],        # the feature's own box would swallow Länsisatamankatu 39

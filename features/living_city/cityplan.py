@@ -158,7 +158,7 @@ def footprint(reg_id, pad=PAD):
     m = raster(b.poly, x0, z0, w, d)
     bs = buildings()
     for j in _index()[1].query(b.poly):
-        if j < b.index and bs[j].poly.intersects(b.poly):
+        if j < b.index:
             m &= ~raster(bs[j].poly, x0, z0, w, d)
     return x0, z0, m
 
@@ -208,7 +208,8 @@ for _keys, _label, _jobs, _named in (
         ("hardware doityourself bicycle car_repair locksmith tool_hire paint car_parts", "Rautakauppa",
          ("toolsmith", "weaponsmith", "mason"), True),
         ("hairdresser beauty massage tattoo cosmetics perfumery", "Parturi-kampaamo", ("shepherd",), False),
-        ("florist garden_centre pet", "Kukkakauppa", ("farmer",), True),
+        ("florist garden_centre", "Kukkakauppa", ("farmer",), True),
+        ("pet", "Eläinkauppa", ("shepherd", "farmer"), True),
         ("sports outdoor hunting toys games", "Urheilukauppa", ("fletcher",), True),
         ("jewelry watches antiques art gift interior_decoration furniture frame kitchen houseware music "
          "electronics mobile_phone computer hifi photo department_store variety_store mall", "Kauppa",
@@ -362,6 +363,8 @@ def static_skip(b):
         return "no register id"
     if not (C.BOX_X0 <= b.c[0] < C.BOX_X1 and C.BOX_Z0 <= b.c[1] < C.BOX_Z1):
         return "outside the map box"
+    if b.bounds[0] < C.BOX_X0 + 2 or b.bounds[1] < C.BOX_Z0 + 2 or b.bounds[2] > C.BOX_X1 - 2 or b.bounds[3] > C.BOX_Z1 - 2:
+        return "on the edge of the map box"
     if b.kind is None:
         return b.why
     if b.area < MIN_AREA:

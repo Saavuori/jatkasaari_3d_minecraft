@@ -4,6 +4,9 @@
     .venv/Scripts/python features/living_city/test_living_city.py --images   # also plan slices of some buildings
     .venv/Scripts/python features/living_city/test_living_city.py --rebuild  # build the map of the areas again first
     .venv/Scripts/python features/living_city/test_living_city.py jatka      # one area only
+    .venv/Scripts/python features/living_city/test_living_city.py --totals   # numbers of the last whole build
+                                                                              # (data/work/tiles/*/reports.json)
+                                                                              # and images/villager_density.png
 
 The first run builds each area's tile from the tile cache with every reviewed/live feature (about a
 minute each) and keeps the crop in data/work/living_city_<area>.npz; later runs take under a minute.
@@ -515,12 +518,122 @@ def images(r, picks):
     print("  images in", out)
 
 
+def totals():
+    """Numbers for the whole map from the per-tile reports of the last build (build.py --drafts)."""
+    import json
+    CP, L = libs()
+    plan = CP.plan()
+    info = plan["info"]
+    built, noted, bells, plots = {}, {}, {}, {}
+    be, mobs, vill, secs = Counter(), Counter(), [], []
+    for p in sorted((C.WORK / "tiles").glob("*/reports.json")):
+        r = json.loads(p.read_text(encoding="utf-8"))["features"].get("living_city")
+        if not r:
+            continue
+        secs.append((r["seconds"], p.parent.name, r["times"]))
+        for rid, c in r["buildings"].items():
+            built.setdefault(int(rid), c)
+        for rid, w in r["skipped"].items():
+            noted.setdefault(int(rid), w)
+        for b in r["bells"]:
+            bells[tuple(b[:3])] = b
+        for q in r["plots"]:
+            plots[q["host"]] = q
+        be.update(r["core_items"]["block_entities"])
+        mobs.update(r["core_items"]["mobs"])
+        vill += r["core_items"]["villagers"]
+    print(f"tiles with a report: {len(secs)}")
+    reg = [b for b in CP.buildings() if b.id is not None and (info[b.id]["skip"] or "") != "outside the map box"]
+    print(f"register buildings in the box: {len(reg)}; fitted out: {len(built)}")
+    kinds = Counter(f"{c['kind']} ({c['mode']})" for c in built.values())
+    print("  by kind:", ", ".join(f"{k} {v}" for k, v in sorted(kinds.items(), key=lambda kv: -kv[1])))
+    why = Counter(info[b.id]["skip"] for b in reg if info[b.id]["skip"])
+    why.update(w.split(":")[0] + (":" + w.split(":")[1] if w.startswith("not a plain") else "") if w.startswith(("not a plain", "error"))
+               else w for rid, w in noted.items() if rid not in built)
+    unseen = [b.id for b in reg if not info[b.id]["skip"] and b.id not in built and b.id not in noted]
+    why["never whole in a tile that owns it"] += len(unseen)
+    grouped = Counter()
+    for k, v in why.items():
+        grouped["shell by type or use (outbuildings, storage, industry, parking, kiosks ...)" if k.startswith("shell") else k] += v
+    print("  not fitted out:")
+    for k, v in sorted(grouped.items(), key=lambda kv: -kv[1]):
+        if v:
+            print(f"    {v:5d}  {k}")
+    tot = Counter()
+    jobs = Counter()
+    for c in built.values():
+        for k, v in c.items():
+            if isinstance(v, int):
+                tot[k] += v
+        jobs.update(c["jobs"])
+    shops = [s_ for c in built.values() for s_ in c["shops"]]
+    print(f"  storeys {tot['storeys']}, flats {tot['flats']}, rooms {tot['rooms']}, inner doors and new street doors {tot['doors']}, "
+          f"stairs {tot['stairs']}, signs {tot['signs']}, chests {tot['chests']}")
+    print(f"  beds {tot['beds']}, villagers {tot['villagers']}: " + ", ".join(f"{k} {v}" for k, v in sorted(jobs.items(), key=lambda kv: -kv[1])))
+    print(f"  workstations {tot['workstations']} (of them ticking block entities: {tot['ticking']}); buildings with villagers "
+          f"{sum(1 for c in built.values() if c['villagers'])}")
+    print(f"  shops {len(shops)}: {sum(1 for s_ in shops if s_.endswith('(OSM)'))} with an OSM name, the rest invented or by kind")
+    bl = list(bells.values())
+    print(f"  bells {len(bl)} of {len(plan['bells'])} sites: {sum(1 for b in bl if b[4] == 'yard')} in yards, squares and on paths, "
+          f"{sum(1 for b in bl if b[4] == 'pavement')} on pavements; {sum(1 for b in bl if b[3] == 0)} that no street door reaches on foot")
+    print(f"  vegetable plots {len(plots)} of {len(plan['hosts'])} hosts")
+    print(f"  written block entities {sum(be.values())}: {dict(be)}")
+    print(f"  written mobs {sum(mobs.values())}: {dict(mobs)}")
+    # the densest circle of 160 blocks, from where the villagers really stand
+    from scipy import ndimage
+    step = 8
+    nx, nz = (C.BOX_X1 - C.BOX_X0) // step + 1, (C.BOX_Z1 - C.BOX_Z0) // step + 1
+    H = np.zeros((nx, nz))
+    for x, y, z, job in vill:
+        H[(x - C.BOX_X0) // step, (z - C.BOX_Z0) // step] += 1
+    k = int(np.ceil(160 / step))
+    yy, xx = np.mgrid[-k:k + 1, -k:k + 1]
+    disk = ((xx * step) ** 2 + (yy * step) ** 2 <= (160 + step * 0.71) ** 2).astype(float)
+    D = ndimage.convolve(H, disk, mode="constant")
+    ix, iz = np.unravel_index(int(np.argmax(D)), D.shape)
+    cx, cz = ix * step + C.BOX_X0, iz * step + C.BOX_Z0
+    exact = sum(1 for x, y, z, j in vill if (x - cx) ** 2 + (z - cz) ** 2 <= 160 ** 2)
+    near = [c for rid, c in built.items() if (CP.find(rid).c[0] - cx) ** 2 + (CP.find(rid).c[1] - cz) ** 2 <= 160 ** 2]
+    bes = sum(2 * c["beds"] + c["chests"] + c["signs"] for c in near)
+    print(f"  densest circle of 160 blocks: {exact} villagers round x {cx}, z {cz} (upper bound over all centres: {int(D.max())}); "
+          f"its {len(near)} fitted buildings hold {sum(c['flats'] for c in near)} flats, {sum(c['chests'] for c in near)} chests, "
+          f"{sum(c['signs'] for c in near)} signs, {sum(c['ticking'] for c in near)} ticking workstations, about {bes} block entities")
+    secs.sort()
+    print(f"  feature time per tile: median {secs[len(secs) // 2][0]} s, most {secs[-1][0]} s ({secs[-1][1]}: {secs[-1][2]}), "
+          f"all tiles {sum(s_[0] for s_ in secs):.0f} s")
+    # the density map: villagers within 160 blocks of each place
+    out = HERE / "images"
+    out.mkdir(exist_ok=True)
+    sc = 2
+    m = D / max(200.0, D.max())
+    rgb = np.stack([np.clip(m * 3, 0, 1), np.clip(m * 3 - 1, 0, 1), np.clip(m * 3 - 2, 0, 1)], axis=-1)
+    rgb = (255 * (0.12 + 0.88 * rgb)).astype(np.uint8)
+    rgb[H > 0] = (90, 200, 255)                                # cells with villagers
+    im = Image.fromarray(rgb.transpose(1, 0, 2)).resize((nx * sc, nz * sc), Image.NEAREST)
+    canvas = Image.new("RGB", (im.width, im.height + 30), (255, 255, 255))
+    canvas.paste(im, (0, 30))
+    dr = ImageDraw.Draw(canvas)
+    dr.text((4, 2), f"living_city: villagers within 160 blocks of each place ({len(vill)} villagers, most {exact}). "
+                    f"Whole map box x {C.BOX_X0}..{C.BOX_X1}, z {C.BOX_Z0}..{C.BOX_Z1}, north up.", fill=(0, 0, 0))
+    for i, v in enumerate((0, 50, 100, 150, 200)):
+        t = v / max(200.0, D.max())
+        col = tuple(int(255 * (0.12 + 0.88 * min(max(t * 3 - j, 0), 1))) for j in range(3))
+        dr.rectangle((4 + i * 70, 16, 18 + i * 70, 27), fill=col, outline=(0, 0, 0))
+        dr.text((22 + i * 70, 16), str(v), fill=(0, 0, 0))
+    dr.rectangle((4 + 5 * 70, 16, 18 + 5 * 70, 27), fill=(90, 200, 255), outline=(0, 0, 0))
+    dr.text((22 + 5 * 70, 16), "a villager's home", fill=(0, 0, 0))
+    canvas.save(out / "villager_density.png")
+    print("  map:", out / "villager_density.png")
+
+
 PICKS = {"jatka": [(874597, [0, 1]), (874596, [0])],
          "kruunu": [],
          "lautta": []}
 
 
 def main():
+    if "--totals" in sys.argv:
+        return totals()
     names = [a for a in sys.argv[1:] if a in AREAS] or list(AREAS)
     check_plan()
     for nm in names:
