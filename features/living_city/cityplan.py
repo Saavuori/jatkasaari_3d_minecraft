@@ -339,6 +339,20 @@ def excluded(b):
     return False
 
 
+@functools.lru_cache(maxsize=1)
+def _excluded():
+    return [b for b in buildings() if excluded(b)]
+
+
+def excluded_mask(x0, z0, w, d):
+    """Footprint cells of the register buildings that belong to other features, in a world window."""
+    out = np.zeros((w, d), bool)
+    for b in _excluded():
+        if b.bounds[0] < x0 + w and b.bounds[2] > x0 and b.bounds[1] < z0 + d and b.bounds[3] > z0:
+            out |= raster(b.poly, x0, z0, w, d)
+    return out
+
+
 # ---------------------------------------------------------------- the plan
 def demand(b):
     """Villagers a building would like (before the density cap)."""

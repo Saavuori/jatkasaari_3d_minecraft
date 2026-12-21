@@ -138,6 +138,8 @@ EXTRA_RGB.update({
     "loom": (142, 119, 91), "oak_slab": (162, 130, 78), "oak_wall_sign": (162, 130, 78), "oak_fence": (162, 130, 78),
     "potatoes": (90, 150, 50), "red_bed": (161, 39, 34), "smithing_table": (57, 58, 70), "stonecutter": (123, 118, 111),
     "water_cauldron": (45, 90, 190), "wheat": (205, 175, 80), "yellow_bed": (249, 198, 39), "blast_furnace": (80, 80, 85),
+    "potted_fern": (80, 120, 50), "potted_azure_bluet": (150, 170, 130), "potted_oxeye_daisy": (170, 180, 140),
+    "potted_blue_orchid": (50, 140, 170), "potted_cactus": (85, 127, 43),
 })
 SUFFIX_BASE = {"polished_deepslate_slab": "polished_deepslate", "polished_andesite_slab": "polished_andesite",
                "stone_brick_slab": "stone_bricks", "spruce_slab": "spruce_planks",

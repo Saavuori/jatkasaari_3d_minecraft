@@ -67,12 +67,13 @@ def main():
         bb = f"({s:.5f},{w:.5f},{n:.5f},{e:.5f})"
         q = f'[out:json][timeout:120];(nw["shop"]{bb};nw["office"]{bb};nw["craft"]{bb};nw["amenity"~"^({AMENITY})$"]{bb};);out center tags;'
         req = urllib.request.Request(OVERPASS, data=urllib.parse.urlencode({"data": q}).encode(),
-                                     headers={"User-Agent": "helsinki-minecraft-map"})
+                                     headers={"User-Agent": "osm-poi-script/1.0"})
         have.update(rows(json.load(urllib.request.urlopen(req, timeout=180))["elements"]))
     else:
         print(__doc__)
         return
-    OUT.write_text(json.dumps([have[k] for k in sorted(have)], ensure_ascii=False, indent=0), encoding="utf-8", newline="\n")
+    OUT.write_text("[\n" + ",\n".join(json.dumps(have[k], ensure_ascii=False) for k in sorted(have)) + "\n]\n",
+                   encoding="utf-8", newline="\n")
     print(f"{OUT.name}: {len(have)} places ({len(have) - n0} new)")
 
 

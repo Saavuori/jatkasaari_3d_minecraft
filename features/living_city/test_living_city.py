@@ -4,6 +4,9 @@
     .venv/Scripts/python features/living_city/test_living_city.py --images   # also plan slices of some buildings
     .venv/Scripts/python features/living_city/test_living_city.py --rebuild  # build the map of the areas again first
     .venv/Scripts/python features/living_city/test_living_city.py jatka      # one area only
+    .venv/Scripts/python features/living_city/test_living_city.py kruunu --part=checks|shifted|cut|core
+                                                                              # a quarter of an area's checks: run
+                                                                              # the four at the same time to save time
     .venv/Scripts/python features/living_city/test_living_city.py --totals   # numbers of the last whole build
                                                                               # (data/work/tiles/*/reports.json)
                                                                               # and images/villager_density.png
@@ -53,6 +56,7 @@ from blocks import BLOCK_DTYPE, Palette, block_rgb    # noqa: E402
 TOML = tomllib.loads((HERE / "feature.toml").read_text(encoding="utf-8"))
 AREA = TOML["area"]
 AREAS = {"jatka": (626, 1093, 973, 1373), "kruunu": (3030, -1130, 3370, -790), "lautta": (-2180, 880, -1860, 1200)}
+PART = next((a.split("=")[1] for a in sys.argv if a.startswith("--part=")), None)
 STEPS = 80                                            # bed to workstation, walking steps
 
 
@@ -372,18 +376,25 @@ def check_yards(r, villager):
         print(f"  bells: of {len(got)} villager buildings away from the crop edge, {n40} have a bell within 40 walking "
               f"steps of the street door, {n64} within 64, {n100} within 100, {sum(1 for g in got if g is None)} none within 140")
         assert n100 >= 0.7 * len(got), "fewer than 70 % of the villager buildings have a bell within 100 steps"
+    b6 = r["yards"]["bells"]
+    print(f"  {len(b6)} bells, {sum(1 for b in b6 if b[5])} reached from the beds of {sum(b[5] for b in b6)} villagers near them; "
+          f"{r['yards']['silent']} sites without a reachable cell")
     for b in bells:
         assert villager.snap((b[0] + 1, b[2], b[1])) or villager.snap((b[0] - 1, b[2], b[1])) or \
             villager.snap((b[0], b[2] + 1, b[1])) or villager.snap((b[0], b[2] - 1, b[1])), f"bell {b}: nowhere to stand beside it"
 
 
-def consistent(full, part, what):
+def consistent(full, part, what, bells=True):
     """Everything `part` (a smaller or cut grid) built must be what `full` built there, and complete for
-    each building it fitted."""
+    each building it fitted. bells=False: a grid without the tile margin lacks some of the homes that
+    choose a bell's cell, so bells are left out (a real tile always has the margin: see "tile core")."""
     cf, cp = changed_cells(full), changed_cells(part)
+    if not bells:
+        cf, cp = ({k: st for k, st in c.items() if name(st) != "bell"} for c in (cf, cp))
     for k, st in cp.items():
         assert cf.get(k) == st, f"{what}: block {k} is {st} but {cf.get(k)} in the full grid"
-    snb = lambda rr: {extras.to_snbt(i): extras.position(i) for i in rr["ctx"]["block_entities"] + rr["ctx"]["entities"]}
+    snb = lambda rr: {extras.to_snbt(i): extras.position(i) for i in rr["ctx"]["block_entities"] + rr["ctx"]["entities"]
+                      if bells or str(i["id"]) != "minecraft:bell"}
     xf, xp = snb(full), snb(part)
     assert set(xp) <= set(xf), f"{what}: block entities or mobs that the full grid does not have"
     cols = set()
@@ -400,24 +411,29 @@ def consistent(full, part, what):
 def check_tiles(name_, data, r):
     box = r["box"]
     n_all = len(r["plans"])
-    # 1: another origin
-    r2 = run(name_, data, (box[0] + 3, box[1] + 5, box[2] - 1, box[3] - 2))
-    n2 = consistent(r, r2, "shifted grid")
-    # 2: a grid that cuts the area in two (buildings on the cut are left alone)
+    part = PART or "all"
+    n2 = n3 = n4 = "-"
     cut = (box[0] + box[2]) // 2 + 7
-    r3 = run(name_, data, (cut, box[1], box[2], box[3]))
-    n3 = consistent(r, r3, "cut grid")
-    assert 0 < n3 < n_all, f"the cut grid fitted {n3} of {n_all}"
+    # 1: another origin
+    if part in ("all", "shifted"):
+        r2 = run(name_, data, (box[0] + 3, box[1] + 5, box[2] - 1, box[3] - 2))
+        n2 = consistent(r, r2, "shifted grid", bells=False)
+    # 2: a grid that cuts the area in two (buildings on the cut are left alone)
+    if part in ("all", "cut"):
+        r3 = run(name_, data, (cut, box[1], box[2], box[3]))
+        n3 = consistent(r, r3, "cut grid", bells=False)
+        assert 0 < n3 < n_all, f"the cut grid fitted {n3} of {n_all}"
     # 3: a tile core that holds the western part: only what touches it is built, and all of that
-    core = (box[0], box[1], cut, box[3])
-    r4 = run(name_, data, core=core)
-    n4 = consistent(r, r4, "tile core")
-    for rid in r["plans"]:
-        cols = columns(r, rid)
-        if any(core[0] <= x < core[2] for x, _ in cols):
-            assert rid in r4["plans"], f"{rid} has cells in the tile core but was not built there"
-    core_bells = [b for b in r["yards"]["bells"] if b[0] < cut - 30]
-    assert all(b in r4["yards"]["bells"] for b in core_bells), "a bell of the tile core is missing"
+    if part in ("all", "core"):
+        core = (box[0], box[1], cut, box[3])
+        r4 = run(name_, data, core=core)
+        n4 = consistent(r, r4, "tile core")
+        for rid in r["plans"]:
+            cols = columns(r, rid)
+            if any(core[0] <= x < core[2] for x, _ in cols):
+                assert rid in r4["plans"], f"{rid} has cells in the tile core but was not built there"
+        core_bells = [b for b in r["yards"]["bells"] if b[0] < cut - 30]
+        assert all(b in r4["yards"]["bells"] for b in core_bells), "a bell of the tile core is missing"
     print(f"  tiles ok: shifted grid builds {n2} of {n_all} the same, a cut grid {n3}, a western tile core {n4}; "
           f"none differs or is cut")
 
@@ -575,7 +591,7 @@ def totals():
     print(f"  shops {len(shops)}: {sum(1 for s_ in shops if s_.endswith('(OSM)'))} with an OSM name, the rest invented or by kind")
     bl = list(bells.values())
     print(f"  bells {len(bl)} of {len(plan['bells'])} sites: {sum(1 for b in bl if b[4] == 'yard')} in yards, squares and on paths, "
-          f"{sum(1 for b in bl if b[4] == 'pavement')} on pavements; {sum(1 for b in bl if b[3] == 0)} that no street door reaches on foot")
+          f"{sum(1 for b in bl if b[4] == 'pavement')} on pavements; {sum(1 for b in bl if not b[5])} that no villager's bed in the search window reaches on foot")
     print(f"  vegetable plots {len(plots)} of {len(plan['hosts'])} hosts")
     print(f"  written block entities {sum(be.values())}: {dict(be)}")
     print(f"  written mobs {sum(mobs.values())}: {dict(mobs)}")
@@ -641,13 +657,15 @@ def main():
         r = run(nm, data)
         print(f"== {nm} {AREAS[nm]}")
         assert r["plans"], "nothing fitted out"
-        counts(r)
-        check_area(r)
-        villager = check_walk(r)
-        check_beds(r, villager)
-        check_mobs(r, villager)
-        check_yards(r, villager)
-        check_tiles(nm, data, r)
+        if PART in (None, "checks"):
+            counts(r)
+            check_area(r)
+            villager = check_walk(r)
+            check_beds(r, villager)
+            check_mobs(r, villager)
+            check_yards(r, villager)
+        if PART != "checks":
+            check_tiles(nm, data, r)
         if "--images" in sys.argv:
             picks = list(PICKS[nm])
             seen = {p[0] for p in picks}

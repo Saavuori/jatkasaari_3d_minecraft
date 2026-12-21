@@ -13,6 +13,7 @@ every tile gives the same result. The outside of a building is kept, except that
 with the new storey heights. cityplan.py holds what is decided for the whole map (kinds, villager
 budget, bell sites). See research.md for the rules and what is guessed.
 """
+import math
 from collections import deque
 
 import numpy as np
@@ -89,6 +90,12 @@ class Shell:
             return None, "another feature's building"
         if ground is not None and (ground[lx:lx + w, lz:lz + d] & s.F).sum() > 0.1 * s.F.sum():
             return None, "inside another feature's grounds"
+        # walls within two cells of another feature's building may be its walls too: no window moves and no
+        # door is cut there
+        s.shared = CP.excluded_mask(s.x0, s.z0, w, d)          # (not every feature marks its cells in `taken`)
+        if taken is not None:
+            s.shared = s.shared | taken[lx:lx + w, lz:lz + d]
+        s.shared = _dilate(s.shared, 2)
         s.sub = G[lx:lx + w, lz:lz + d]                      # a view: writes go to the tile grid
         L = luts(P)
         solid = ~L["notroof"][s.sub]
@@ -707,12 +714,19 @@ class Fit:
                 front = (c[0] - w[0], c[1] - w[1])
                 if front in self.free and self.put([c], [front]):
                     self.add(c, 1, state.format(f=FACING[(-w[0], -w[1])]), **extra)
+                    if name_of(state) in POT_ON:
+                        self.top(c)
                     return c, front
         return None, None
 
     def keep(self, cs):
         """Cells that must stay free (the way to the stairs, a second door)."""
         self.must += [c for c in cs if c in self.room and c not in self.must]
+
+    def top(self, c):
+        """A potted plant on a full-height piece: villagers jump onto bare tables and workstations, stand
+        there and give up their bed. A pot leaves no room to stand."""
+        self.add(c, 2, POTS[int(h01(self.entry, c, len(self.room), "pot") * len(POTS))])
 
     def pattern(self, picks):
         """Furniture on a regular pattern: picks = [(cell, dy, state)]. All of it or nothing: it is kept
@@ -726,6 +740,8 @@ class Fit:
         self.free = left
         for c, dy, st in picks:
             self.add(c, dy, st)
+            if name_of(st) in POT_ON:
+                self.top(c)
         return True
 
 
@@ -735,6 +751,11 @@ COUNTER = "smooth_quartz_slab[type=top,waterlogged=false]"
 FRAME = "spruce_slab[type=bottom,waterlogged=false]"         # a bed base without a bed: no villager claims it
 CHEST = "chest[facing={f},type=single,waterlogged=false]"
 LIGHT = "light[level=14,waterlogged=false]"
+POTS = ("potted_fern", "potted_azure_bluet", "potted_oxeye_daisy", "potted_blue_orchid", "potted_cactus")
+# full-height furniture (what stands on it touches it); the seats, bed frames and low workstations stay bare
+POT_ON = ("spruce_slab", "smooth_quartz_slab", "smooth_stone_slab", "crafting_table", "chest", "loom",
+          "cartography_table", "fletching_table", "smithing_table", "smoker", "blast_furnace", "barrel", "iron_block",
+          "green_concrete", "blue_concrete", "brown_concrete", "gray_concrete")
 
 
 def _bed(ft, key, real):
@@ -924,6 +945,7 @@ def furnish(use, room, entry, key, beds=0, chest=False, jobs=(), must=()):
                     break
                 if c != entry and c not in ft.must and ft.put([c]):
                     ft.add(c, 1, "smooth_stone_slab[type=top,waterlogged=false]")
+                    ft.top(c)
                     k += 1
             if chest:
                 ft.thing(CHEST, kind="stock")
@@ -1104,7 +1126,8 @@ def door_spots(shell, room):
         for dx, dz in N4:
             wc = (c[0] + dx, c[1] + dz)
             oc = (c[0] + 2 * dx, c[1] + 2 * dz)
-            if not (0 <= oc[0] < w and 0 <= oc[1] < d) or not shell.wall[wc] or shell.F[oc] or shell.inside[wc]:
+            if not (0 <= oc[0] < w and 0 <= oc[1] < d) or not shell.wall[wc] or shell.F[oc] or shell.inside[wc] \
+                    or shell.shared[wc]:
                 continue
             col = shell.sub[oc[0], oc[1]]
             dry = not (L["water"][col[g]] or L["water"][col[g - 1]])
@@ -1413,6 +1436,7 @@ class Writer:
         self.P, self.G, self.gx0, self.gz0 = P, G, gx0, gz0
         self.bes = {}                     # (x, y, z) world -> block entity dict
         self.ents = []
+        self.spots = set()                # cells where a villager stands already
         self.report = {}
 
     def set(self, s, c, y, state):
@@ -1479,7 +1503,7 @@ class Writer:
         if n >= 2 and (s.old_slabs[:n] != pl.floors or len(s.old_slabs) != n):
             glass = P("glass")
             rows = {f + dy for f in pl.floors for dy in (2, 3)}
-            for x, z in zip(*np.nonzero(s.wall)):
+            for x, z in zip(*np.nonzero(s.wall & ~s.shared)):
                 x, z = int(x), int(z)
                 if not any((x + ddx, z + ddz) in inside for ddx, ddz in N8):
                     continue
@@ -1633,7 +1657,10 @@ class Writer:
             tags = ["living", f"living_b{s.reg_id}", f"living_{pl.kind}"]
             if rec["number"]:
                 tags.append(f"living_flat{rec['number']}")
-            self.ents.append(X.villager(x + 0.5, f + 1, z + 0.5, job,
+            spot = (x, f + 1, z)
+            own = {"UUID": X.uuid_for("villager", s.reg_id, i, spot)} if spot in self.spots else {}
+            self.spots.add(spot)                               # two beds may share the cell beside them
+            self.ents.append(X.villager(x + 0.5, f + 1, z + 0.5, job, **own,
                                         vtype=VILLAGER_TYPES[int(h01(s.reg_id, i) * len(VILLAGER_TYPES))],
                                         yaw=round(h01(s.reg_id, i, "yaw") * 360 - 180, 1), tags=tags))
             counts["villagers"] += 1
@@ -1822,8 +1849,8 @@ def _free_ground(G, P, gx0, gz0, x0, z0, w, d, taken, clear=2):
     ok = ~_dilate(CP.building_mask(x0, z0, w, d), clear)
     if taken is not None:
         ok &= ~_dilate(taken[x0 - gx0:x0 - gx0 + w, z0 - gz0:z0 - gz0 + d], clear)
-    for e in CP.exclusions():
-        a0, b0, a1, b1 = max(e[0] - x0, 0), max(e[1] - z0, 0), min(e[2] - x0, w), min(e[3] - z0, d)
+    for e in CP.exclusions():                                  # and 3 cells round them (their yard edges)
+        a0, b0, a1, b1 = max(e[0] - 3 - x0, 0), max(e[1] - 3 - z0, 0), min(e[2] + 3 - x0, w), min(e[3] + 3 - z0, d)
         if a0 < a1 and b0 < b1:
             ok[a0:a1, b0:b1] = False
     import config as C
@@ -1865,14 +1892,16 @@ def find_plot(G, P, gx0, gz0, b, taken=None):
 
 
 BELL_R = 24
+BELL_MAXB = 125             # homes of longer buildings do not count for bells: a neighbour tile may not hold them whole
 
 
-def place_bells(G, P, gx0, gz0, wr, taken=None, core=None):
-    """A bell at each planned site whose search window lies in the grid. It must run before any building
-    is fitted out: it reads the map as the other features left it, so every tile chooses the same cell.
-    The cell: open ground of a yard, square or path (not a lawn, not asphalt), away from the streets for
-    cars, 2 cells clear of buildings, water and rails, level with the cells round it, that the most
-    street doors in the window can walk to over open ground; among those the nearest to the site."""
+def bell_spots(G, P, gx0, gz0, taken=None, core=None):
+    """The candidate cells of each planned bell site whose search window lies in the grid:
+    [(site, window, [(cell, y, is it a yard, street doors that can walk there)])]. It must run before any
+    building is fitted out: it reads the map as the other features left it, so every tile finds the same cells.
+    A cell: open ground of a yard, square or path (not a lawn, not asphalt), away from the streets for
+    cars, 2 cells clear of buildings, water and rails, level with the cells round it. ring_bells
+    then takes the one the most villagers can walk to."""
     import walk
     out = []
     stone = P("stone")
@@ -1935,21 +1964,50 @@ def place_bells(G, P, gx0, gz0, wr, taken=None, core=None):
                 for c in cand:
                     if wk.touches(seen, (c[0], c[1], int(gy[c]) + 1 - Y0)):
                         score[c] += 1
-        rank = lambda c: (score[c], -((c[0] + x0 - bx) ** 2 + (c[1] + z0 - bz) ** 2), -c[0], -c[1])
-        yards = [c for c in cand if yard[c]]
-        best = max(yards, key=rank) if yards else None
-        if best is None or score[best] == 0:
-            paves = [c for c in cand if pave[c] and score[c] > 0]
-            if paves:
-                best = max(paves, key=rank)
-        if best is None:
+        out.append(((bx, bz), (x0, z0, w), [(c, int(gy[c]) + 1, bool(yard[c]), score[c]) for c in cand]))
+    return out
+
+
+def ring_bells(G, P, gx0, gz0, wr, sites, homes):
+    """Place the bells, after the buildings are fitted out: at each site the candidate cell that the most
+    villagers can walk to from their beds (through their stairs, lobbies and back doors), then the one the
+    most street doors reach, a yard before a pavement, the nearest to the site. homes: the villagers'
+    standing cells (x, z, y) in buildings every tile holds whole. A site nobody can walk to gets no bell."""
+    import walk
+    out, none = [], 0
+    Y0, Y1 = 50, 170
+    for (bx, bz), (x0, z0, w), cand in sites:
+        lx, lz = x0 - gx0, z0 - gz0
+        near = [(h[0] - x0, h[1] - z0, h[2] - Y0) for h in homes if x0 < h[0] < x0 + w - 1 and z0 < h[1] < z0 + w - 1 and Y0 < h[2] < Y1 - 4]
+        reach = dict.fromkeys(range(len(cand)), 0)
+        if near:
+            wk = walk.Walk(G[lx:lx + w, lz:lz + w, Y0:Y1], P.states)
+            floods = []
+            for h in near:
+                st = wk.snap(h)
+                if st is None:
+                    continue
+                f = next((f for f in floods if st in f[0]), None)
+                if f is None:
+                    f = [wk.flood(st), 0]
+                    floods.append(f)
+                f[1] += 1
+            for seen, n in floods:
+                for i, (c, y, _, _) in enumerate(cand):
+                    if wk.touches(seen, (c[0], c[1], y - Y0)):
+                        reach[i] += n
+        best = max(range(len(cand)), key=lambda i: (reach[i], cand[i][3], cand[i][2],
+                   -((cand[i][0][0] + x0 - bx) ** 2 + (cand[i][0][1] + z0 - bz) ** 2), -cand[i][0][0], -cand[i][0][1]))
+        c, y, yard, score = cand[best]
+        if not reach[best] and not score:
+            none += 1
             continue
-        pos = (best[0] + x0, int(gy[best]) + 1, best[1] + z0)
-        if not any(o[:3] == list(pos) for o in out):
-            out.append(list(pos) + [score[best], "yard" if yard[best] else "pavement"])
+        pos = [c[0] + x0, y, c[1] + z0]
+        if not any(o[:3] == pos for o in out):
+            out.append(pos + [score, "yard" if yard else "pavement", reach[best]])
     for o in out:                                              # written last: every site read the same map
         wr.bell(*o[:3])
-    return out
+    return out, none
 
 
 # ---------------------------------------------------------------- the feature entry
@@ -1968,8 +2026,10 @@ def run(ctx, core=None, only=None):
     plans, notes, plots = {}, {}, []
     times = dict(read=0.0, plan=0.0, write=0.0)
     t0 = time.time()
-    bells = place_bells(G, P, gx0, gz0, wr, claimed, core)   # first: on the map as the other features left it
+    sites = bell_spots(G, P, gx0, gz0, claimed, core)          # first: on the map as the other features left it
     times["bells"] = time.time() - t0
+    homes = []
+    reach = 2 * BELL_R + 2                                     # a bell window of the core reaches this far out of it
     for b in sorted((b for b in CP.buildings() if b.id is not None), key=lambda b: b.id):
         inf = info[b.id]
         if inf["skip"] or (only is not None and b.id not in only):
@@ -1977,7 +2037,8 @@ def run(ctx, core=None, only=None):
         x0, z0, w, d = CP.window(b, CP.FARM_PAD if inf["farm"] else CP.PAD)
         if x0 < gx0 or z0 < gz0 or x0 + w > gx0 + G.shape[0] or z0 + d > gz0 + G.shape[1]:
             continue                                           # another tile holds it whole
-        if core is not None and not (x0 < core[2] and x0 + w > core[0] and z0 < core[3] and z0 + d > core[1]):
+        if core is not None and not (x0 < core[2] + reach and x0 + w > core[0] - reach
+                                     and z0 < core[3] + reach and z0 + d > core[1] - reach):
             continue
         t0 = time.time()
         shell, why = Shell.read(G, P, b, gx0, gz0, CP.PAD, taken, ground)
@@ -2000,10 +2061,16 @@ def run(ctx, core=None, only=None):
         address = f"{pr.get('katunimi_suomi') or 'Talo'} {pr.get('osoitenumero') or ''}".strip()
         for pl in pls:
             pl.address = address
+            n0 = len(wr.ents)
             wr.building(pl, address)
+            if max(b.bounds[2] - b.bounds[0], b.bounds[3] - b.bounds[1]) <= BELL_MAXB:
+                homes += [(math.floor(e["Pos"][0]), math.floor(e["Pos"][2]), int(e["Pos"][1])) for e in wr.ents[n0:]]
         if pls[0].plot:
             plots.append(wr.plot(pls[0].plot, b.id))
         plans[b.id] = pls
         times["write"] += time.time() - t2
+    t0 = time.time()
+    bells, silent = ring_bells(G, P, gx0, gz0, wr, sites, homes)
+    times["bells"] += time.time() - t0
     wr.flush(ctx)
-    return plans, wr, notes, dict(bells=bells, plots=plots, times={k: round(v, 1) for k, v in times.items()})
+    return plans, wr, notes, dict(bells=bells, silent=silent, plots=plots, times={k: round(v, 1) for k, v in times.items()})
