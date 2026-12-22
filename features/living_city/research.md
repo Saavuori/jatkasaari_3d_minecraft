@@ -133,6 +133,10 @@ there is no bell.
 **Pots.** Tables, counters, chests, crafting tables and full-height workstations carry a potted plant.
 On the server (2026-12-20) 83 % of the villagers still held a bed at night; about half of those without one stood on such a
 piece of furniture. With a pot on it there is no room to stand.
+After the pots (deploy of 2026-12-22, five districts, nobody online) most of those without a bed stood on ordinary floors, but **the
+share with a bed at night did not improve**: 369 of 460 (80 %) early in the night, 394 of 449 (88 %) at
+10:20 the next morning. Cause open. Untested guess: with no player near, villagers mostly do not tick, and
+one that has not found a path to its bed for a minute gives the bed up. Check it with a player in the world.
 
 **Shared walls.** Walls within two cells of another feature's building keep their windows and get no door.
 
@@ -184,27 +188,31 @@ Register buildings in the box: 4,943. Fitted out: **2,955**.
 | sports | 10 | | | |
 | library | 8 | | | |
 
-- 13,071 storeys, 52,142 flats and rooms for players, 86,121 rooms in all, 2,924 stair cores.
-- **6,467 villagers** in 2,871 buildings, one bed each (6,467 beds): cartographer 1,321, toolsmith 1,005,
-  shepherd 758, fletcher 662, mason 618, weaponsmith 595, nitwit 456, farmer 391, cleric 229, butcher 151,
-  fisherman 138, librarian 137, leatherworker 6.
-- 5,860 workstations in buildings (nitwits have none; a plot's farmer uses the composter in the plot); 381 of
-  them tick (151 smokers, 230 brewing stands).
-- 742 shops and named ground-floor places, 167 with a name from OSM.
-- 1,849 bells of 1,879 sites (1,619 in yards, squares and on paths, 230 on pavements; 30 sites found
-  no cell). 235 bells stand where no street door in their window reaches them on foot.
+- 13,071 storeys, 51,817 flats and rooms for players, 86,121 rooms in all, 2,924 stair cores.
+- **6,396 villagers** in 2,866 buildings, one bed each: cartographer 1,224, shepherd 894, toolsmith 669,
+  farmer 661, mason 591, fletcher 484, nitwit 454, weaponsmith 434, butcher 402, cleric 236, librarian 158,
+  leatherworker 103, fisherman 86.
+- 5,791 workstations (nitwits have none; a plot's farmer uses the composter in the plot); 638 of them tick
+  (402 smokers, 236 brewing stands).
+- 2,244 shops and named ground-floor places, 2,011 with a name from OSM.
+- 1,728 bells of 1,879 sites (1,377 in yards, squares and on paths, 351 on pavements; the other sites have no
+  cell anyone can walk to). 126 have no villager's bed that reaches them inside the tile's search window. In
+  the finished map, 267 bells were walked from the beds round them (every bell with no street door in reach,
+  and a sample of 133 others): 2 cannot be reached by any villager.
 - 155 vegetable plots of 301 hosts (the others have no free 7 × 6 lawn within 30 blocks).
-- Block entities written: 48,082 (chests 18,289, signs 14,354, beds 12,934 = two halves each, bells 1,849,
-  brewing stands 230, smokers 151, barrels 138, lecterns 137). Mobs: 6,622 (6,467 villagers, 155 cats).
-- **Densest circle of 160 blocks: 150 villagers** round x 3176, z −1052 (Kruununhaka); cap 200. Its 64
-  fitted buildings hold 1,210 flats, 414 chests, 361 signs, 6 ticking workstations, about 1,069 block entities.
-- Time: the feature adds 0.9 s to a tile at the median, 84 s to the worst (t1536_-512, Kamppi–Punavuori:
-  70 s of planning), 447 s over the 40 tiles. The whole `build.py --drafts` took about 25–40 minutes.
+- Block entities written: 49,529 (chests 18,907, signs 15,220, beds 12,792 = two halves each, bells 1,728,
+  smokers 402, brewing stands 236, lecterns 158, barrels 86). Mobs: 6,551 (6,396 villagers, 155 cats).
+- **Densest circle of 160 blocks: 148 villagers** round x 3160, z −1044 (Kruununhaka); cap 200. Its 64
+  fitted buildings hold 1,158 flats, 418 chests, 360 signs, 8 ticking workstations, about 1,076 block entities.
+- Time: the feature adds 6.3 s to a tile at the median and 660 s to the worst (t1536_-512, Kamppi–Punavuori:
+  526 s of planning), 3,069 s over the 40 tiles, measured on a PC that was short of memory. A tile needs
+  several GB: a build that stops with a MemoryError goes on with `build.py --changed --drafts`. Deploy only
+  when `--changed --no-write` lists 0 tiles.
 
 Test areas (`test_living_city.py`): bed to workstation, walking steps median / most: Jätkäsaari 35 / 67,
-Kruununhaka 31 / 59, Lauttasaari 21 / 41. Villager buildings with a bell within 40 / 64 / 100 walking
-steps of the street door: Jätkäsaari 3 / 5 / 6 of 6, Kruununhaka 12 / 16 / 21 of 27 (5 with none within
-140: closed blocks on a slope), Lauttasaari 11 / 15 / 15 of 15.
+Kruununhaka 34 / 77, Lauttasaari 21 / 41 (Jätkäsaari and Lauttasaari from the first version). Kruununhaka
+villager buildings with a bell within 40 / 64 / 100 walking steps of the street door: 18 / 22 / 24 of 27
+(2 with none within 140: closed blocks on a slope).
 
 The pilot block (Länsisatamankatu 37–39 and its neighbours): the same ten buildings and the temporary
 sports hall are fitted out, 26 villagers as before, now with 8 bells instead of 1 and no spare job sites.
