@@ -1,0 +1,29 @@
+{
+  "origin": { "lon": 24.945, "lat": 60.175 },
+  "bounds": [24.8268, 60.1, 25.2548, 60.2985],
+  "groundmap": { "west": -6600, "south": -6000, "east": 17400, "north": 14000, "metresPerPixel": 6, "demMin": -4, "demStep": 0.4 },
+  "base": {
+    "mesh": {
+      "name": "City of Helsinki reality mesh 2024",
+      "url": "https://kartta.hel.fi/3d/mesh/Helsinki_2024/tileset.json"
+    },
+    "terrain": {
+      "name": "City of Helsinki elevation model 2021",
+      "url": "https://kartta.hel.fi/3d/datasource-data/4383570b-33a3-4a9f-ae16-93373aff5ffa/"
+    },
+    "imagery": {
+      "name": "City of Helsinki orthophoto 2026, 5 cm",
+      "url": "https://kartta.hel.fi/ws/geoserver/avoindata/wms",
+      "layer": "avoindata:Ortoilmakuva_2026_5cm",
+      "bounds": [24.8268, 60.127, 25.2548, 60.2985]
+    }
+  },
+  "upstream": {
+    "wfs": "https://kartta.hel.fi/ws/geoserver/avoindata/wfs",
+    "wms": "https://kartta.hel.fi/ws/geoserver/avoindata/wms",
+    "wcs": "https://kartta.hel.fi/ws/geoserver/avoindata/wcs",
+    "demCoverage": "avoindata__Korkeusmalli_2021_1m",
+    "city3d": "https://kartta.hel.fi/3d/",
+    "gtfs": "https://infopalvelut.storage.hsldev.com/gtfs/hsl.zip"
+  }
+}

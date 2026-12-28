@@ -1,0 +1,21 @@
+# Buildings the city's register says are finished but the 2024 reality mesh does not have.
+# buildings.geojson is generated: do not edit it by hand, run  python pipeline/refresh_new_buildings.py
+# (the weekly data-refresh workflow does it and opens a pull request).
+title = "Buildings finished after the 2024 mesh"
+status = "live"
+order = 10                       # areas with a higher order win where two overlap
+source = "City of Helsinki building register"
+source_url = "https://hri.fi/data/en_GB/dataset/helsingin-rakennukset"
+updated = "2026-12-28"
+
+[cut]                            # what to remove from the base mesh
+from = "buildings"               # every footprint ...
+buffer = 1.5                     # ... and this many metres round it
+
+[buildings]
+file = "buildings.geojson"
+
+[refresh]
+completed_after = "2024-06-01"   # the mesh was flown in summer 2024
+min_footprint_m2 = 40
+mesh_ok_share = 0.6              # keep the mesh if it stands at least this share of the expected height

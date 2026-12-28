@@ -1,0 +1,26 @@
+{
+  "name": "helsinki3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
+    "cesium": "^1.148.1",
+    "mqtt": "^5.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "assets": "node tools/copy-cesium.mjs",
+    "areas": "python3 pipeline/build_areas.py",
+    "dev": "npm run assets && vite",
+    "typecheck": "tsc",
+    "test": "vitest run",
+    "build": "npm run assets && tsc && vite build",
+    "preview": "vite preview"
+  }
+}

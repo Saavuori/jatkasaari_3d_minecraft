@@ -1,0 +1,30 @@
+# Jätkäsaari as the city has planned it: blocks, streets and parks that are zoned or under construction in 2026.
+# The GeoJSON files come from  python pipeline/import_jatkasaari_plan.py  and may be edited by hand afterwards
+# (running the import again overwrites them, so review the diff). Sources: research.md.
+title = "Jätkäsaari as planned"
+status = "planned"               # "planned" areas can be switched off in the viewer to see today's Jätkäsaari
+order = 50
+source = "City of Helsinki zoning plans, builders' published drawings"
+source_url = "https://www.hel.fi/en/urban-environment-and-traffic/urban-planning-and-construction"
+updated = "2026-12-28"
+note = "Follows the plans published by 2026. Massing and facades are generated; the finished buildings will differ."
+
+[cut]
+from = "file"
+file = "cut.geojson"
+
+[buildings]
+file = "buildings.geojson"
+
+[ground]
+file = "ground.geojson"
+
+[trees]
+file = "trees.geojson"
+
+[view]                           # where "Go" takes the camera
+lon = 24.9085
+lat = 60.1478
+height = 420
+heading = 18
+pitch = -28

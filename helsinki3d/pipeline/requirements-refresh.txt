@@ -1,0 +1,6 @@
+# refreshing the data from the open APIs (needs network)
+-r requirements.txt
+requests==2.34.2
+scipy==1.18.1
+DracoPy==2.2.0
+trimesh==5.2.5

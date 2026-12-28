@@ -1,0 +1,5 @@
+# building the areas (offline, used by CI)
+numpy==2.5.3
+pillow==13.0.0
+shapely==2.2.0
+pyproj==3.8.0

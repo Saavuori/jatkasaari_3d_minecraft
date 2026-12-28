@@ -1,0 +1,22 @@
+# The city flew Uunisaari again in 2026 and published it as its own mesh. This is the whole update.
+title = "Uunisaari, re-scanned 2026"
+status = "live"
+order = 80
+source = "City of Helsinki reality mesh Uunisaari 2026"
+source_url = "https://kartta.hel.fi/3d/"
+updated = "2026-12-28"
+
+[mesh]
+url = "https://kartta.hel.fi/3d/mesh/Uunisaari_2026/tileset.json"
+height_offset = -17.6            # its heights are ellipsoidal; the city's own viewer uses the same value
+
+[cut]
+from = "file"
+file = "cut.geojson"
+
+[view]
+lon = 24.9527
+lat = 60.1492
+height = 180
+heading = 0
+pitch = -32
