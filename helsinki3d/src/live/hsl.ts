@@ -30,6 +30,9 @@ export function parseHfp(topic: string, payload: string, box: number[]): Fix | u
   if (vp.long < box[0] || vp.lat < box[1] || vp.long > box[2] || vp.lat > box[3]) return
   const line: string = vp.desi ?? p[9]
   const name = { tram: 'Tram', bus: 'Bus', metro: 'Metro', train: 'Commuter train', ferry: 'Ferry', ship: '' }[kind]
+  // Trains parked for the night keep reporting their last journey, hours behind its timetable. They are there, so they
+  // are shown, but not with a line and a delay that are no longer true.
+  const parked = !vp.spd && Math.abs(vp.dl ?? 0) > 3600
   return {
     id: `hsl:${p[7]}/${p[8]}`,
     kind,
@@ -40,10 +43,10 @@ export function parseHfp(topic: string, payload: string, box: number[]): Fix | u
     speed: typeof vp.spd === 'number' ? vp.spd : undefined,
     track: `${p[9]}:${p[10]}`,
     info: {
-      label: line,
-      title: `${name} ${line}`,
-      destination: p[11] || undefined,
-      delay: typeof vp.dl === 'number' ? -vp.dl : undefined, // HFP: positive is ahead of schedule
+      label: parked ? '' : line,
+      title: parked ? `${name}, parked` : `${name} ${line}`,
+      destination: parked ? undefined : p[11] || undefined,
+      delay: !parked && typeof vp.dl === 'number' ? -vp.dl : undefined, // HFP: positive is ahead of schedule
       model: kind === 'bus' && TRUNK.has(line.replace(/\D+$/, '')) ? 'bus_trunk' : kind,
       source: 'HSL',
     },

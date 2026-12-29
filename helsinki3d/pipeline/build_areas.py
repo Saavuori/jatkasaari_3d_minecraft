@@ -490,6 +490,9 @@ def main(argv):
     near = c.to_gk(terrain_tiles(land)).difference(shapely.union_all(filled))
     shore = [dict(outer=ring_ll(p.exterior), holes=[ring_ll(r) for r in p.interiors])
              for p in shapely.get_parts(c.to_gk(sea).intersection(near).simplify(2)) if p.geom_type == "Polygon" and p.area > 400]
+    for f in (c.OUT / "areas").iterdir():
+        if f.name not in {a["id"] for a in areas}:
+            shutil.rmtree(f)                                        # an area that no longer exists
     (c.OUT / "index.json").write_text(json.dumps(dict(areas=entries, shore=shore), ensure_ascii=False), encoding="utf-8")
     print(f"wrote {c.OUT.relative_to(c.ROOT)}: {sum(f.stat().st_size for f in c.OUT.rglob('*') if f.is_file()) / 1e6:.1f} MB")
 

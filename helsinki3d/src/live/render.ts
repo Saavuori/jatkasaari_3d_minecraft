@@ -163,7 +163,7 @@ export class VehicleLayer {
       d.point.outlineWidth = this.selected === p.id ? 4 : 1.5
       d.point.outlineColor = this.selected === p.id ? Color.WHITE : OUTLINE
       d.label.position = tag
-      d.label.show = this.labels || this.selected === p.id
+      d.label.show = !!p.info.label && (this.labels || this.selected === p.id)
       if (d.label.text !== p.info.label) d.label.text = p.info.label
     }
     for (const [id, d] of this.drawn) if (d.seen !== this.frame) this.remove(id, d)

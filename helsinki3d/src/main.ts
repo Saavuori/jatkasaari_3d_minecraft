@@ -1,6 +1,6 @@
 import '@fontsource-variable/schibsted-grotesk'
 import {
-  BoundingSphere, Cartesian2, Cartesian3, Cartographic, type Cesium3DTileset, HeadingPitchRange, JulianDate, Math as CMath, Matrix4, ScreenSpaceEventHandler,
+  BoundingSphere, Cartesian2, Cartesian3, Cartographic, type Cesium3DTileset, Color, HeadingPitchRange, JulianDate, Math as CMath, Matrix4, ScreenSpaceEventHandler,
   ScreenSpaceEventType, Transforms, defined,
 } from 'cesium'
 import world from '../config/world.json'
@@ -223,6 +223,10 @@ async function main() {
     const sky = scene.skyAtmosphere!
     sky.saturationShift = -0.75 * look.day * Math.max(0, cloud - 0.35) / 0.65
     sky.brightnessShift = -0.12 * cloud * look.day
+    // Cesium's sky is black as soon as the sun is down. Twilight goes on until it is 14 degrees under; then come the stars.
+    const dusk = 1 - Math.min(1, Math.max(0, -look.sun.elevation / 14))
+    scene.skyBox!.show = dusk === 0
+    scene.backgroundColor = new Color(0.1 * dusk ** 2, 0.17 * dusk ** 1.7, 0.36 * dusk ** 1.4)
     const haze = w?.visibility ? Math.min(6, 30_000 / Math.max(500, w.visibility)) : 1
     scene.fog.density = 0.0002 * haze
     const h = helsinki(at)

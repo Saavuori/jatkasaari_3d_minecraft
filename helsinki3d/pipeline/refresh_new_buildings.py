@@ -9,7 +9,9 @@
 
 The data-refresh workflow runs this weekly and opens a pull request when the answer changes.
 """
+import datetime
 import math
+import re
 import tomllib
 
 import numpy as np
@@ -61,8 +63,13 @@ def main():
             roof="gable" if b["floors"] <= 2 and b["geom"].area < 260 and b["use"] == "home" else "flat",
             completed=p["c_valmpvm"][:10]))
     out.sort(key=lambda f: (f["properties"]["id"], f["geometry"]["coordinates"][0][0]))
-    c.write_geojson(c.AREAS / "new_buildings" / "buildings.geojson", out,
+    f = c.AREAS / "new_buildings" / "buildings.geojson"
+    before = f.read_bytes() if f.is_file() else b""
+    c.write_geojson(f, out,
                     source="City of Helsinki building register, WFS Rakennukset_alue_rekisteritiedot (CC BY 4.0)")
+    if f.read_bytes() != before:                                # the viewer shows this date
+        t = f.with_name("area.toml")
+        t.write_text(re.sub(r'(?m)^updated = ".*"$', f'updated = "{datetime.date.today()}"', t.read_text(encoding="utf-8")), encoding="utf-8")
     print(f"already in the mesh: {there}; modelled: {len(out)}")
 
 

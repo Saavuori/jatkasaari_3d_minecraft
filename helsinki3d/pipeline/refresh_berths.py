@@ -24,6 +24,7 @@ QUAYS = {                                    # west, south, east, north
     "Hernesaari": (24.9225, 60.1420, 24.9330, 60.1510),
     "Vuosaari": (25.1700, 60.2040, 25.2120, 60.2260),
 }
+BRIDGES = [(24.9114, 60.1509, 24.9133, 60.1519)]    # as long and narrow as a ship, and not in data/bridges.json: Atlantinsilta
 HIGH = 5.0
 CELL = 25                                    # metres; mesh points are asked for one square of sea at a time
 
@@ -60,6 +61,7 @@ def main():
         v = v[shapely.contains_xy(sea, v[:, 0], v[:, 1])] if len(v) else v
         found = list(ships(np.unique(np.round(v[:, :2]), axis=0))) if len(v) else []
         found = [g for g in found if not g.buffer(-2).intersects(bridges)]
+        found = [g for g in found if not any(c.to_gk(box(*b)).contains(g.centroid) for b in BRIDGES)]
         for g in found:
             g = shapely.simplify(g.buffer(5).intersection(sea.buffer(-0.5)), 0.5)
             g = max(shapely.get_parts(g), key=lambda q: q.area)

@@ -78,7 +78,7 @@ export class Panel {
     this.quality.addEventListener('change', () => act.quality(this.quality.value as Quality))
 
     const body = h('div', { className: 'body', id: 'panel-body' },
-      h('section', {}, h('h2', {}, 'Moving now'), lamps, this.feeds,
+      h('section', {}, h('h2', {}, 'Out there now'), lamps, this.feeds,
         h('label', { className: 'check' }, h('input', { type: 'checkbox', checked: true, onchange: (e: Event) => act.labels((e.target as HTMLInputElement).checked) }), 'Show line numbers')),
       h('section', {}, h('h2', {}, 'Go to'), h('div', { className: 'places' },
         ...places.map((p) => h('button', { type: 'button', onclick: () => act.place(p) }, p)))),

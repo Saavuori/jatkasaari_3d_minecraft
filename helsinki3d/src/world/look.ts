@@ -73,7 +73,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
   // night: street lamps on the ground and the lower storeys, then windows
   if (u_night > 0.01) {
     float lamp = map.r * inMap * exp(-max(above - 1.0, 0.0) / 7.0);
-    lit += col * vec3(1.0, 0.70, 0.40) * lamp * u_night * 1.5;
+    lit += col * vec3(1.0, 0.70, 0.40) * lamp * u_night * 1.2;
     lit += col * vec3(1.0, 0.72, 0.45) * map.r * inMap * 0.05 * u_night;
     if (u_photo > 0.5) {
       float wall = 1.0 - smoothstep(0.22, 0.45, abs(n.z));

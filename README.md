@@ -12,6 +12,9 @@ park plans and sales brochures. You can walk around the district years before it
 
 ![Jätkäsaari, finished as planned, seen from the south-west](docs/images/view_hero.jpg)
 
+> **New: [Helsinki 3D](helsinki3d/README.md)**, a realistic 3D Helsinki in the browser with live trams, buses, trains and ships, built on
+> this project's data.
+
 ## Today and as planned
 
 Left: the city's aerial photo from April 2026. The south and west of Jätkäsaari are still sand and building

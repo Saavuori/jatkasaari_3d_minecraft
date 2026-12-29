@@ -1,0 +1,56 @@
+# Checks everything about helsinki3d/ and builds the site. The deploy workflow uses it too.
+name: Helsinki 3D · check
+on:
+  pull_request:
+    paths: ['helsinki3d/**', '.github/workflows/helsinki3d-*.yml']
+  push:
+    branches-ignore: [main]
+    paths: ['helsinki3d/**', '.github/workflows/helsinki3d-*.yml']
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: helsinki3d
+
+jobs:
+  build:
+    name: Areas, types, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: helsinki3d/pipeline/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: helsinki3d/package-lock.json
+      - run: pip install -r pipeline/requirements.txt
+      - run: npm ci
+      - name: Check every area
+        run: python pipeline/build_areas.py --check
+      - name: Test the pipeline
+        run: python -m unittest discover -s tests/pipeline
+      - name: Test the viewer
+        run: npm test
+      - name: Build the areas
+        run: python pipeline/build_areas.py
+      - name: Build the site
+        run: npm run build
+      - name: Start it in a browser
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: helsinki3d-site
+          path: helsinki3d/dist
+          retention-days: 7

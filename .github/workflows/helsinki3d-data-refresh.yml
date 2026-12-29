@@ -1,0 +1,90 @@
+# Every Monday: asks the open data for changes. Changed data becomes a pull request; news that needs a person
+# (a re-scanned area, a new aerial photo, an address that stopped working) becomes an issue.
+# Needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+name: Helsinki 3D · refresh data
+on:
+  schedule:
+    - cron: '17 2 * * 1'
+  workflow_dispatch:
+    inputs:
+      ground:
+        description: Also redo street lamps, terrain heights and shoreline (adds about 5 MB to the repository)
+        type: boolean
+        default: false
+
+concurrency: helsinki3d-refresh
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+defaults:
+  run:
+    shell: bash                           # with pipefail: a failing script must not hide behind tee
+    working-directory: helsinki3d
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  BRANCH: helsinki3d/data-refresh
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: helsinki3d/pipeline/requirements*.txt
+      - run: pip install -r pipeline/requirements-refresh.txt
+      - uses: actions/cache@v6            # tiles of the base mesh never change; the key does when the mesh does
+        with:
+          path: |
+            helsinki3d/.cache/mesh
+            helsinki3d/.cache/dem5.npy
+          key: helsinki3d-mesh-${{ hashFiles('helsinki3d/config/world.json') }}-${{ github.run_id }}
+          restore-keys: helsinki3d-mesh-${{ hashFiles('helsinki3d/config/world.json') }}-
+
+      - name: Finished buildings
+        run: python pipeline/refresh_new_buildings.py | tee -a "$RUNNER_TEMP/log"
+      - name: Tram and metro tracks
+        run: python pipeline/refresh_tracks.py | tee -a "$RUNNER_TEMP/log"
+      - name: Lamps, heights, shoreline
+        if: inputs.ground
+        run: python pipeline/refresh_ground.py | tee -a "$RUNNER_TEMP/log"
+      - name: Check the result
+        run: |
+          python pipeline/build_areas.py --check
+          python -m unittest discover -s tests/pipeline
+
+      - name: Open or update the pull request
+        run: |
+          if git diff --quiet -- .; then echo "No changes."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -am "helsinki3d: refresh open data"
+          git push --force origin "$BRANCH"
+          { echo "The weekly look at the open data found changes."; echo; echo '```'; cat "$RUNNER_TEMP/log"; echo '```'; echo
+            echo "The areas and the pipeline tests passed. GitHub does not start other checks for a pull request made by a workflow:"
+            echo "run **Helsinki 3D · check** on the branch \`$BRANCH\` by hand, or let the deploy workflow do it after merging."; } > "$RUNNER_TEMP/body.md"
+          n=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$n" -F body=@"$RUNNER_TEMP/body.md" --silent
+          else gh pr create --head "$BRANCH" --title "Helsinki 3D: refreshed open data" --body-file "$RUNNER_TEMP/body.md"; fi
+
+      - name: Look for news at the sources
+        if: ${{ !cancelled() }}
+        run: |
+          T="Helsinki 3D: news from the data sources"
+          n=$(gh issue list --state open --search "in:title \"$T\"" --json number --jq '.[0].number')
+          if python pipeline/check_sources.py > "$RUNNER_TEMP/news.md"; then
+            cat "$RUNNER_TEMP/news.md"; exit 0
+          fi
+          cat "$RUNNER_TEMP/news.md"
+          grep -q '^- ' "$RUNNER_TEMP/news.md" || { echo "::error::check_sources.py itself failed"; exit 1; }
+          printf '\nWhen it is dealt with, run `python pipeline/check_sources.py --accept` and commit `config/known-upstream.json`.\n' >> "$RUNNER_TEMP/news.md"
+          if [ -n "$n" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -F body=@"$RUNNER_TEMP/news.md" --silent
+          else gh issue create --title "$T" --body-file "$RUNNER_TEMP/news.md"; fi

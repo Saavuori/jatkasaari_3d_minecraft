@@ -112,6 +112,13 @@ describe('HSL', () => {
     expect(parseHfp('/hfp/v2/journey/ongoing/vp/tram/0040/00431/1009/2/Pasila/14:30/1/5/60;24/19/73/44', JSON.stringify(vp), BOX))
       .toMatchObject({ id: 'hsl:0040/00431', kind: 'tram', track: '1009:2', info: { delay: -60, destination: 'Pasila' } })
   })
+  it('does not give a train parked for the night the line and delay of its last journey', () => {
+    const topic = '/hfp/v2/journey/ongoing/vp/train/0090/01080/3002X3/2/Helsinki/22:00/1174552/5/60;24/19/73/44'
+    const at = (v: object) => parseHfp(topic, JSON.stringify({ VP: { desi: 'X', lat: 60.174, long: 24.94, tst: '2026-06-15T01:00:00Z', ...v } }), BOX)!
+    expect(at({ dl: -11890, spd: 0 }).info).toEqual({ label: '', title: 'Commuter train, parked', model: 'train', source: 'HSL' })
+    expect(at({ dl: -11890, spd: 12 }).info).toMatchObject({ label: 'X', delay: 11890 })
+    expect(at({ dl: -600, spd: 0 }).info).toMatchObject({ label: 'X', delay: 600 })
+  })
 })
 
 describe('Digitraffic', () => {
