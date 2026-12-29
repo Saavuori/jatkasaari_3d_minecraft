@@ -153,7 +153,7 @@ export class Panel {
     this.shownCard = key
     const size = i.length ? `${i.length} × ${i.width ?? '?'} m` : undefined
     this.card.replaceChildren(h('div', {},
-      h('div', { className: 'head' }, h('span', { className: 'badge', style: `--c:${COLOURS[p.kind]};--t:${p.kind === 'ship' ? '#10191d' : '#fff'}` }, i.label),
+      h('div', { className: 'head' }, h('span', { className: 'badge', style: `--c:${COLOURS[p.kind]};--t:${p.kind === 'ship' ? '#10191d' : '#fff'}${i.label ? '' : ';visibility:hidden'}` }, i.label),
         h('button', { type: 'button', className: 'close', 'aria-label': 'Close', onclick: () => this.act.deselect() }, '×')),
       h('p', { className: 'to' }, p.kind === 'ship' ? i.title : i.title === i.label ? '' : i.title, i.destination ? ` to ${i.destination}` : ''),
       this.cardAge,
