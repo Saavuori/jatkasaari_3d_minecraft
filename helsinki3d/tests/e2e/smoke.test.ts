@@ -9,6 +9,7 @@ test('the built page starts, shows its areas and a live vehicle, and survives wi
   await page.routeWebSocket(/^wss:/, (ws) => ws.close())
   await page.goto('/?detail=low&time=2026-06-15T14:00#60.1640,24.9560,170,20,-22')
   await page.waitForFunction(() => 'h3d' in window, null, { timeout: 60_000 })
+  await page.evaluate(() => { (window as any).h3d.viewer.resolutionScale = 0.25 }) // drawn by the processor on CI
 
   await expect(page.getByRole('heading', { name: 'Helsinki 3D' })).toBeVisible()
   await expect(page.getByRole('status')).toContainText('Could not load the 3D mesh and the terrain')
@@ -28,19 +29,19 @@ test('the built page starts, shows its areas and a live vehicle, and survives wi
     vehicles.selected = 'hsl:0040/00001'
   })
   const card = page.getByRole('region', { name: 'Selected vehicle' })
-  await expect(card).toContainText('Tram 4 to Katajanokka', { timeout: 20_000 })
+  await expect(card).toContainText('Tram 4 to Katajanokka')
   await expect(card).toContainText('2 min late')
   await expect.poll(() => page.evaluate(() => (window as any).h3d.vehicles.last.get('hsl:0040/00001')?.pose.track)).toBe('1004:1')
   await expect.poll(() => page.evaluate(() => {
     const d = (window as any).h3d.vehicles.drawn.get('hsl:0040/00001')
     return d.cars.filter((m: any) => m.ready).length
-  }), { timeout: 40_000 }).toBe(3)
+  })).toBe(3)
 
   // the camera goes along, and lets go
   await card.getByRole('button', { name: 'Follow' }).click()
-  await expect(card.getByRole('button', { name: 'Stop following' })).toBeVisible({ timeout: 20_000 })
+  await expect(card.getByRole('button', { name: 'Stop following' })).toBeVisible()
   await card.getByRole('button', { name: 'Close' }).click()
-  await expect(card).toBeHidden({ timeout: 20_000 })
+  await expect(card).toBeHidden()
 
   // hiding a kind and an area
   await page.getByRole('checkbox', { name: 'Trams' }).uncheck({ force: true })

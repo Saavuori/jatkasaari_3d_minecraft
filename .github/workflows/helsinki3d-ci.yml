@@ -50,6 +50,12 @@ jobs:
           npx playwright install --with-deps chromium
           npm run e2e
       - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: helsinki3d-test-results
+          path: helsinki3d/test-results
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
         with:
           name: helsinki3d-site
           path: helsinki3d/dist

@@ -15,4 +15,5 @@ Known from the sources: where the blocks are, how many storeys, what is street, 
 **Made up by rule:** facades, windows, balconies, colours, how a block is divided into buildings, and where each tree
 stands. They are seeded by plot, so they stay the same from build to build, but they are not anybody's design.
 
-Hitas Atolli and Ahdinlaituri were finished by the end of 2026 and come from the building register instead.
+Hitas Atolli and Ahdinlaituri are left out: the building register has finished buildings on their plots, and those are in
+`areas/new_buildings/`.
