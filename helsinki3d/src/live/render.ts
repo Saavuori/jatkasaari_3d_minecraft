@@ -136,7 +136,7 @@ export class VehicleLayer {
       const floats = p.kind === 'ship' || p.kind === 'ferry'
       const underground = p.kind === 'metro' && p.lon < METRO_PORTAL_LON
 
-      const h = floats ? SEA_LEVEL : this.heights.road(p.lon, p.lat, this.areas.cutAt(p.lon, p.lat))
+      const h = floats ? SEA_LEVEL : this.heights.rail(p.track, p.s) ?? this.heights.road(p.lon, p.lat, this.areas.cutAt(p.lon, p.lat))
       if (h !== undefined) d.height = Number.isNaN(d.height) || Math.abs(h - d.height) > 6 ? h : d.height + (h - d.height) * 0.12
       const z = Number.isNaN(d.height) ? 5 : d.height
       const pos = Cartesian3.fromDegrees(p.lon, p.lat, z)
@@ -188,8 +188,9 @@ export class VehicleLayer {
         const dLon = (Math.sin(a) * 4) / 55_500
         const dLat = (Math.cos(a) * 4) / 111_400
         const cut = this.areas.cutAt(c.lon, c.lat)
-        const f = this.heights.road(c.lon + dLon, c.lat + dLat, cut)
-        const b = this.heights.road(c.lon - dLon, c.lat - dLat, cut)
+        const on = 's' in c ? c.s ?? 0 : 0
+        const f = this.heights.rail(c.track, on + 4) ?? this.heights.road(c.lon + dLon, c.lat + dLat, cut)
+        const b = this.heights.rail(c.track, on - 4) ?? this.heights.road(c.lon - dLon, c.lat - dLat, cut)
         if (f !== undefined && b !== undefined && Math.abs(f - b) < 1.2) {
           pitch = Math.atan2(f - b, 8)
           if (cars.length > 1 && Math.abs((f + b) / 2 - z) < 4) h = (f + b) / 2

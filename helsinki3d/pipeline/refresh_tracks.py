@@ -1,4 +1,4 @@
-"""data/tracks.json and data/bridges.json: where rail vehicles run and where the road is on a bridge.
+"""data/tracks.json, bridges.json and track_heights.json: where rail vehicles run and where the road is on a bridge.
 
     python pipeline/refresh_tracks.py
 
@@ -6,6 +6,7 @@ tracks    HSL's timetable data (GTFS, CC BY 4.0): the most used shape of every t
           The live layer puts trams on their rails with it. Keys are HFP's "route:direction", e.g. "1009:2".
 bridges   the city's street network (WFS Liikennevaylat, "Silta, ylikulku"): there a vehicle's height comes from the
           mesh, not from the ground below.
+heights   the metro line above ground, measured from the mesh: viaducts, cuttings and under station roofs.
 """
 import collections
 import csv
@@ -62,7 +63,62 @@ def bridges():
     print("bridges:", len(out))
 
 
+PORTAL_LON = 24.9705     # the metro comes out of its tunnel between Sörnäinen and Kalasatama
+STEP = 8                 # metres between height samples
+
+
+def flat(lon, lat):
+    """The viewer's own metres (src/live/geo.ts), so distances along a track agree with it."""
+    m = 111_412
+    return (lon - 24.94) * m * np.cos(np.radians(60.19)) * 1.00251, (lat - 60.19) * m
+
+
+def smooth_deck(z, step=STEP, slope=0.035):
+    """Heights of a railway from raw samples from above: bridge it over roofs and gaps, then smooth."""
+    n = len(z)
+    s = np.arange(n) * step
+    ok = ~np.isnan(z)
+    if ok.sum() < 2:
+        return np.zeros(n)
+    z = np.interp(s, s[ok], z[ok])
+    z = np.array([np.median(z[max(0, i - 2):i + 3]) for i in range(n)])            # single trees, signs, gaps
+    env = np.array([(z + slope * np.abs(s - v)).min() for v in s])                # no railway climbs steeper than this
+    roof = z > env + 1.5
+    # what is under a roof keeps the slope between its two open ends
+    z = np.interp(s, s[~roof], z[~roof])
+    k = np.hanning(9)
+    return np.convolve(np.pad(z, 4, "edge"), k / k.sum(), "valid")
+
+
+def metro_heights():
+    from mesh_probe import mesh_points
+    T = json.loads((c.DATA / "tracks.json").read_text())
+    w, _, e, _ = c.WORLD["bounds"]
+    out, jobs = {}, []
+    for key, a in T.items():
+        if not key.startswith("31M"):
+            continue
+        q = np.cumsum(np.array(a).reshape(-1, 2), axis=0) / 1e6
+        x, y = flat(q[:, 0], q[:, 1])
+        s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(x), np.diff(y)))])
+        at = np.arange(0, s[-1], STEP)
+        lon, lat = np.interp(at, s, q[:, 0]), np.interp(at, s, q[:, 1])
+        ok = (lon > PORTAL_LON) & (lon < e)
+        i0, i1 = np.flatnonzero(ok)[[0, -1]]
+        g = np.column_stack(c.ll_to_gk(lon[i0:i1 + 1], lat[i0:i1 + 1]))
+        jobs.append((key, int(i0) * STEP, [shapely.Point(p).buffer(1.6, 4) for p in g]))
+    P = mesh_points([p for j in jobs for p in j[2]], 1.0)
+    z = np.array([np.percentile(v[:, 2], 30) if len(v) else np.nan for v in P])
+    n = 0
+    for key, start, p in jobs:
+        out[key] = dict(start=start, step=STEP, z=np.round(smooth_deck(z[n:n + len(p)]), 2).tolist())
+        n += len(p)
+    (c.DATA / "track_heights.json").write_text(json.dumps(out, separators=(",", ":")).replace("},", "},\n") + "\n")
+    print(f"metro heights: {n} samples, {np.isnan(z).mean():.1%} empty")
+
+
 if __name__ == "__main__":
     c.DATA.mkdir(exist_ok=True)
     tracks()
     bridges()
+    metro_heights()

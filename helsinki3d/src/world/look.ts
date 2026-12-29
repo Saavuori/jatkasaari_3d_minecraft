@@ -56,7 +56,7 @@ void fragmentMain(FragmentInput fsInput, inout czm_modelMaterial material) {
   // day: sky from above, sun from its side
   float ndl = max(dot(n, u_sunDir), 0.0);
   vec3 sky = u_sky * (0.72 + 0.28 * n.z);
-  vec3 direct = u_sun * (u_photo > 0.5 ? 0.35 + 0.65 * ndl : 1.25 * ndl);
+  vec3 direct = u_sun * (u_photo > 0.5 ? 0.35 + 0.65 * ndl : 1.1 * ndl);
   vec3 lit = col * (sky + direct);
 
   // glass and wet or polished surfaces mirror the sky

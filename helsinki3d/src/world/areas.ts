@@ -21,6 +21,8 @@ export interface AreaEntry {
   models: { url: string; lon: number; lat: number; height: number; heading?: number; scale?: number }[]
   overlay?: { url: string; rectangle: number[] }
   mesh?: { url: string; height_offset: number }
+  /** the terrain is needed in its cuts */
+  ground: boolean
   cuts: { outer: number[]; holes: number[][] }[]
 }
 
@@ -56,7 +58,9 @@ export class Areas {
   }
 
   async load(showDrafts: boolean) {
-    const { areas } = (await (await fetch('./world/index.json')).json()) as { areas: AreaEntry[] }
+    const { areas, shore } = (await (await fetch('./world/index.json')).json()) as { areas: AreaEntry[]; shore: AreaEntry['cuts'] }
+    // the terrain model fills the sea in at the height of the quays
+    this.viewer.scene.globe.clippingPolygons = new ClippingPolygonCollection({ polygons: shore.map(polygon) })
     for (const entry of areas) {
       if (entry.status === 'draft' && !showDrafts) continue
       const chunks = entry.models.map((def) => {
@@ -67,7 +71,7 @@ export class Areas {
         return { def, matrix, centre }
       })
       this.list.push({ entry, on: true, chunks })
-      this.boxes.push(...entry.cuts.map((c) => Rectangle.fromCartesianArray(Cartesian3.fromDegreesArray(c.outer))))
+      if (entry.ground) this.boxes.push(...entry.cuts.map((c) => Rectangle.fromCartesianArray(Cartesian3.fromDegreesArray(c.outer))))
     }
   }
 
@@ -111,10 +115,7 @@ export class Areas {
     const polygons = this.list
       .filter((a) => a.on)
       .flatMap((a) => a.entry.cuts)
-      .map((c) => new ClippingPolygon({
-        positions: Cartesian3.fromDegreesArray(c.outer),
-        holes: c.holes.length ? c.holes.map((h) => Cartesian3.fromDegreesArray(h)) : undefined,
-      }))
+      .map(polygon)
     this.base.clippingPolygons = new ClippingPolygonCollection({ polygons })
   }
 
@@ -147,11 +148,15 @@ export class Areas {
 
   /** Is this point in a hole of the base mesh? Then the ground there is the terrain. */
   cutAt(lon: number, lat: number): boolean {
-    return this.list.some((a) => a.on && !a.mesh && a.entry.bounds && inside(a.entry.bounds, lon, lat) &&
+    return this.list.some((a) => a.on && a.entry.ground && a.entry.bounds && inside(a.entry.bounds, lon, lat) &&
       a.entry.cuts.some((c) => inRing(c.outer, lon, lat) && !c.holes.some((h) => inRing(h, lon, lat))))
   }
 }
 
+const polygon = (c: AreaEntry['cuts'][number]) => new ClippingPolygon({
+  positions: Cartesian3.fromDegreesArray(c.outer),
+  holes: c.holes.length ? c.holes.map((h) => Cartesian3.fromDegreesArray(h)) : undefined,
+})
 const inside = (b: number[], lon: number, lat: number) => lon >= b[0] && lat >= b[1] && lon <= b[2] && lat <= b[3]
 
 export function inRing(ring: number[], x: number, y: number): boolean {

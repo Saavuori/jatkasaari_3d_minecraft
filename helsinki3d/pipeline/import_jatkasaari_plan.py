@@ -275,6 +275,7 @@ def main():
                for x in np.arange(w, e, step) for y in np.arange(s, n, step) if fj._h01(int(x), int(y), 5) < .55]
         plant(pts, g.buffer(-1), 4.5, 5, 10)
     z = dem.at([t[0] for t in trees], [t[1] for t in trees])
+    trees, z = zip(*((t, g) for t, g in zip(trees, z) if not g <= 0.3))         # 0 is water in the terrain model
 
     src = "City of Helsinki zoning plans (WFS Kaavayksikot, CC BY 4.0) and builders' published drawings; see research.md"
     c.write_geojson(OUT / "buildings.geojson", [c.feature(p, **q) for p, q in sorted(solid, key=lambda v: v[1]["id"])], source=src)

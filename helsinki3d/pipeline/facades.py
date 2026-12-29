@@ -141,7 +141,7 @@ def make(name):
         return _pack(c, flat + _noise(rng, 512, 3, 0.05), flat * 1.9, flat * 0)
     if name == "sedum":
         a, b = _noise(rng, 512, 40, 1), _noise(rng, 512, 5, 1)
-        c = np.dstack([104 + 40 * a + 22 * b, 116 + 16 * a + 24 * b, 66 + 10 * a + 14 * b])
+        c = np.dstack([88 + 24 * a + 16 * b, 90 + 12 * a + 16 * b, 62 + 8 * a + 10 * b])
         return _pack(c, flat + 0.12 * b, flat * 2, flat * 0)
     if name == "seam":                                                      # standing-seam metal roof
         c = np.dstack([74 + _noise(rng, 512, 60, 6)] * 3) + np.array((0, 2, 5))
@@ -154,7 +154,7 @@ def make(name):
         return dict(base=Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((128, 128)))
     if name == "leaf":                                                      # a cluster of leaves with alpha
         S = 512
-        im = Image.new("RGBA", (S, S), (88, 116, 52, 0))
+        im = Image.new("RGBA", (S, S), (62, 78, 40, 0))
         d = ImageDraw.Draw(im)
         for _ in range(520):
             r = S * 0.44 * rng.random() ** 0.6
@@ -165,13 +165,13 @@ def make(name):
             u, v = np.array((np.cos(a), np.sin(a))), np.array((-np.sin(a), np.cos(a)))
             p = np.array((px, py))
             pts = [p - u * L, p - u * L * 0.2 + v * w, p + u * L, p - u * L * 0.2 - v * w]
-            d.polygon([tuple(q) for q in pts], fill=(int(96 * g), int(126 * g), int(56 * g), 255))
+            d.polygon([tuple(q) for q in pts], fill=(int(68 * g), int(86 * g), int(43 * g), 255))
         return dict(base=im)
     raise KeyError(name)
 
 
 # ------------------------------------------------------------------ ground overlays
-GROUND = dict(grass=(98, 116, 62), paving=(158, 153, 146), asphalt=(98, 98, 99), sand=(204, 187, 152),
+GROUND = dict(grass=(88, 97, 60), paving=(158, 153, 146), asphalt=(98, 98, 99), sand=(204, 187, 152),
               gravel=(168, 158, 142), water=(38, 56, 58), planting=(84, 98, 54), play=(172, 98, 74))
 
 

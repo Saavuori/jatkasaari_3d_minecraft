@@ -1,0 +1,20 @@
+# Ships that lay in port on the day the mesh was photographed. They are cut out so that the live ones can use the quays.
+# cut.geojson comes from pipeline/refresh_berths.py; run it again when the base mesh changes.
+title = "Quays without the ships of 2024"
+status = "live"
+order = 95
+source = "Measured from the City of Helsinki reality mesh 2024"
+source_url = "https://hri.fi/data/en_GB/dataset/helsingin-3d-kaupunkimalli"
+updated = "2026-12-28"
+note = "The ships you see now are where AIS says they are."
+
+[cut]
+from = "file"
+file = "cut.geojson"
+
+[view]
+lon = 24.9585
+lat = 60.1602
+height = 230
+heading = 25
+pitch = -24

@@ -156,6 +156,7 @@ async function main() {
     }).then(() => panel.setAreas(areas.list)),
     water.add(viewer),
     json('tracks.json').then((t) => fleet.loadTracks(t)),
+    json('track_heights.json').then((t) => heights.loadTracks(t)),
     json('bridges.json').then((b) => heights.loadBridges(b)),
   ])
   const weather = () => fetchWeather().then((w) => {
@@ -220,7 +221,7 @@ async function main() {
     // the photos have shadows of their own: a new one is a touch, not a hole
     s.darkness = 0.62 + 0.3 * cloud
     const sky = scene.skyAtmosphere!
-    sky.saturationShift = -0.75 * Math.max(0, cloud - 0.35) / 0.65
+    sky.saturationShift = -0.75 * look.day * Math.max(0, cloud - 0.35) / 0.65
     sky.brightnessShift = -0.12 * cloud * look.day
     const haze = w?.visibility ? Math.min(6, 30_000 / Math.max(500, w.visibility)) : 1
     scene.fog.density = 0.0002 * haze

@@ -13,10 +13,25 @@ export class Heights {
   private provider: CesiumTerrainProvider | undefined
   private mesh: Cesium3DTileset | undefined
   private scene: Scene
+  private rails = new Map<string, { start: number; step: number; z: number[] }>()
   constructor(provider: CesiumTerrainProvider | undefined, mesh: Cesium3DTileset | undefined, scene: Scene) {
     this.provider = provider
     this.mesh = mesh
     this.scene = scene
+  }
+
+  /** track_heights.json: rail heights measured beforehand, where the line runs on viaducts and under roofs. */
+  loadTracks(json: Record<string, { start: number; step: number; z: number[] }>) {
+    this.rails = new Map(Object.entries(json))
+  }
+
+  rail(track: string | undefined, s = 0): number | undefined {
+    const r = track && this.rails.get(track)
+    if (!r) return
+    const i = (s - r.start) / r.step
+    if (i < 0 || i > r.z.length - 1) return
+    const a = Math.floor(i)
+    return r.z[a] + ((r.z[a + 1] ?? r.z[a]) - r.z[a]) * (i - a)
   }
 
   loadBridges(lines: number[][][]) {

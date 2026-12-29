@@ -1,5 +1,5 @@
 import {
-  Cartesian3, Cesium3DTileset, CesiumTerrainProvider, Color, CustomShader, ImageryLayer, Matrix4, Rectangle, ShadowMode, TileMapServiceImageryProvider,
+  Cartesian3, Cesium3DTileset, CesiumTerrainProvider, Color, type CustomShader, DynamicAtmosphereLightingType, ImageryLayer, Matrix4, Rectangle, ShadowMode, TileMapServiceImageryProvider,
   type TerrainProvider, Viewer, WebMapServiceImageryProvider, buildModuleUrl,
 } from 'cesium'
 import world from '../../config/world.json'
@@ -36,6 +36,10 @@ export async function createViewer(container: HTMLElement) {
   scene.globe.baseColor = Color.fromCssColorString('#1c2f33')
   scene.globe.enableLighting = false // the day and night of the ground is set with everything else's, see main.ts
   scene.globe.depthTestAgainstTerrain = true
+  // The sky must have its night, but Cesium ties that to the lighting of the globe, which is off (above).
+  const sky = scene.skyAtmosphere as unknown as { setDynamicLighting(v: number): void }
+  const light = sky.setDynamicLighting?.bind(sky)
+  if (light) sky.setDynamicLighting = () => light(DynamicAtmosphereLightingType.SUNLIGHT)
   scene.fog.enabled = true
   scene.screenSpaceCameraController.minimumZoomDistance = 3
   scene.screenSpaceCameraController.maximumZoomDistance = 40_000
@@ -48,27 +52,37 @@ export async function createViewer(container: HTMLElement) {
   return { viewer, ortho, terrain: provider }
 }
 
-/** How far the terrain is lowered where the mesh covers it. */
+/** How far the terrain is lowered where it is not needed. */
 const SINK = 3
 
 /**
- * The terrain is needed where areas are cut out of the mesh. Everywhere else it is under the mesh, and because both
- * are coarser from afar, it would show through here and there, above all on the sea. So it is lowered out of sight,
- * except in tiles that touch a cut. Returns the untouched provider's twin; heights are still asked from the original.
+ * The terrain is needed where areas are cut out of the mesh. Everywhere else it lies just under the mesh, and because
+ * both are coarser from afar, it would show through here and there, above all on the sea. So it is lowered out of
+ * sight, except in tiles that touch a cut.
+ * Heights for vehicles are still asked from the original.
  */
 export function sunkTerrain(original: CesiumTerrainProvider, needed: (tile: Rectangle) => boolean): TerrainProvider {
   const twin = Object.create(original) as CesiumTerrainProvider
   twin.requestTileGeometry = (x, y, level, request) => {
-    const got = original.requestTileGeometry(x, y, level, request)
-    if (level >= 14 && needed(original.tilingScheme.tileXYToRectangle(x, y, level))) return got
-    return got?.then((data) => {
-      const d = data as unknown as { _minimumHeight?: number; _maximumHeight?: number }
-      if (d._minimumHeight !== undefined) d._minimumHeight -= SINK
-      if (d._maximumHeight !== undefined) d._maximumHeight -= SINK
+    if (level >= 15 && needed(original.tilingScheme.tileXYToRectangle(x, y, level)))
+      return original.requestTileGeometry(x, y, level, request)
+    return original.requestTileGeometry(x, y, level, request)?.then((data) => {
+      sink(data as unknown as Quantized)
       return data
     })
   }
   return twin
+}
+
+/** The part of Cesium's QuantizedMeshTerrainData this touches; tests/unit checks that it is still there. */
+export interface Quantized {
+  _minimumHeight?: number
+  _maximumHeight?: number
+}
+export function sink(d: Quantized) {
+  if (d._minimumHeight === undefined || d._maximumHeight === undefined) return
+  d._minimumHeight -= SINK
+  d._maximumHeight -= SINK
 }
 
 export async function loadMesh(viewer: Viewer, url: string, shader: CustomShader, heightOffset = 0) {

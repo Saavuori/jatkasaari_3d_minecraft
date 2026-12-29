@@ -63,8 +63,8 @@ def load(folder):
         datetime.date.fromisoformat(str(a.get("updated")))
     except ValueError:
         err.append("'updated' must be a date like 2026-12-28")
-    if not any(k in a for k in ("buildings", "ground", "mesh", "model")):
-        err.append("nothing to show: add [buildings], [ground], [mesh] or [[model]]")
+    if not any(k in a for k in ("buildings", "ground", "mesh", "model", "cut")):
+        err.append("nothing to show: add [buildings], [ground], [mesh], [[model]] or at least a [cut]")
     for part in ("buildings", "ground", "trees"):
         if part in a:
             a[f"_{part}"] = read_geojson(folder, a[part].get("file", f"{part}.geojson"), err)
@@ -420,6 +420,21 @@ def ring_ll(r):
     return np.round(q, 7).ravel().tolist()
 
 
+TILE = 180 / 2 ** 15          # degrees; the viewer keeps terrain tiles of this level and finer in place where they touch a cut
+
+
+def terrain_tiles(cuts):
+    """The terrain tiles under some cuts (EPSG:3879), as one shape in lon/lat."""
+    out = set()
+    for p in cuts:
+        q = c.to_ll(p)
+        w, s, e, n = ((v + o) / TILE for v, o in zip(q.bounds, (180, 90, 180, 90)))
+        for i in range(math.floor(w), math.floor(e) + 1):
+            for j in range(math.floor(s), math.floor(n) + 1):
+                out.add((i, j))
+    return shapely.union_all([shapely.box(i * TILE - 180, j * TILE - 90, (i + 1) * TILE - 180, (j + 1) * TILE - 90) for i, j in out])
+
+
 def main(argv):
     folders = sorted(f for f in c.AREAS.iterdir() if (f / "area.toml").is_file())
     areas, bad = [], []
@@ -443,7 +458,7 @@ def main(argv):
     if not only or not (c.OUT / "facades" / "roof_base.jpg").is_file():
         write_textures(c.OUT / "facades")
         vehicles.build()
-    entries = []
+    entries, land, filled = [], [], []
     taken = None
     for a in sorted(areas, key=lambda a: -a.get("order", 50)):              # higher order cuts first
         e = build(a, c.OUT / "areas" / a["id"]) if not only or a["id"] in only or a["id"] not in old else old[a["id"]]
@@ -452,6 +467,12 @@ def main(argv):
             g = g if taken is None else g.difference(taken.buffer(0.05))
             taken = g if taken is None else taken.union(g)
         parts = [p for p in shapely.get_parts(g) if p.area > 1] if g is not None else []
+        e["ground"] = any(k in a for k in ("buildings", "ground", "model"))   # a cut in the sea or a new mesh needs no terrain
+        if e["ground"]:
+            land += parts
+            new = [f["_g"].buffer(3) for k in ("_ground", "_buildings", "_trees") for f in a.get(k, ())
+                   if f["properties"].get("surface") != "water"]
+            filled.append(shapely.union_all(new).buffer(20).buffer(-18))          # land that is, or will be, where the sea was
         e["cuts"] = [dict(outer=ring_ll(p.exterior), holes=[ring_ll(r) for r in p.interiors if Polygon(r).area > 1])
                      for p in parts if p.geom_type == "Polygon"]
         whole = [v["_g"] for k in ("_buildings", "_ground", "_cut") for v in a.get(k, ())]
@@ -459,11 +480,17 @@ def main(argv):
             w, s, x, n = c.to_ll(shapely.box(*shapely.union_all(whole).bounds)).bounds
             e["bounds"] = [round(v, 6) for v in (w, s, x, n)]
         entries.append(e)
-    for f in ("groundmap.webp", "tracks.json", "bridges.json", "water.geojson"):
+    for f in ("groundmap.webp", "tracks.json", "track_heights.json", "bridges.json", "water.geojson"):
         shutil.copy(c.DATA / f, c.OUT / f)
     with Image.open(c.DATA / "groundmap.webp") as im:            # for the models and vehicles, to save video memory
         im.convert("RGB").reduce(2).save(c.OUT / "groundmap_small.webp", quality=90)
-    (c.OUT / "index.json").write_text(json.dumps(dict(areas=entries), ensure_ascii=False), encoding="utf-8")
+    # Where the terrain shows it must stop at the shore: it fills the sea in at the height of the quays
+    sea = shapely.union_all([shapely.make_valid(shape(f["geometry"]))
+                             for f in json.loads((c.DATA / "sea.geojson").read_text(encoding="utf-8"))["features"]])
+    near = c.to_gk(terrain_tiles(land)).difference(shapely.union_all(filled))
+    shore = [dict(outer=ring_ll(p.exterior), holes=[ring_ll(r) for r in p.interiors])
+             for p in shapely.get_parts(c.to_gk(sea).intersection(near).simplify(2)) if p.geom_type == "Polygon" and p.area > 400]
+    (c.OUT / "index.json").write_text(json.dumps(dict(areas=entries, shore=shore), ensure_ascii=False), encoding="utf-8")
     print(f"wrote {c.OUT.relative_to(c.ROOT)}: {sum(f.stat().st_size for f in c.OUT.rglob('*') if f.is_file()) / 1e6:.1f} MB")
 
 

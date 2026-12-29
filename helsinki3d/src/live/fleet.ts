@@ -129,7 +129,7 @@ export class Fleet {
       const w = this.where(v, now)
       const [lon, lat] = toLonLat(w.p)
       const speed = age > RULES[v.fix.kind].coast ? 0 : v.v
-      out.push({ id, kind: v.fix.kind, lon, lat, heading: w.heading, speed, age, snapped: !!v.track, info: v.fix.info })
+      out.push({ id, kind: v.fix.kind, lon, lat, heading: w.heading, speed, age, track: v.track && v.fix.track, s: v.track && w.s, info: v.fix.info })
     }
     return out
   }
@@ -138,13 +138,15 @@ export class Fleet {
    * The centre of one car of a vehicle, `ahead` metres from the vehicle's own centre (negative: behind).
    * On a known track the car is on the rails there, so a tram bends in a curve.
    */
-  car(id: string, ahead: number, now = Date.now()): { lon: number; lat: number; heading: number } | undefined {
+  car(id: string, ahead: number, now = Date.now()): { lon: number; lat: number; heading: number; track?: string; s?: number } | undefined {
     const v = this.vehicles.get(id)
     if (!v) return
     const w = this.where(v, now)
     let p: XY
     let heading = w.heading
+    let s: number | undefined
     if (v.track) {
+      s = w.s + ahead
       const fade = Math.exp(-Math.max(0, now - v.got) / 1000 / RULES[v.fix.kind].settle)
       const q = v.track.at(w.s + ahead)
       p = [q.p[0] + v.err[0] * fade, q.p[1] + v.err[1] * fade]
@@ -154,7 +156,7 @@ export class Fleet {
       p = [w.p[0] + Math.sin(h) * ahead, w.p[1] + Math.cos(h) * ahead]
     }
     const [lon, lat] = toLonLat(p)
-    return { lon, lat, heading }
+    return { lon, lat, heading, track: v.track && v.fix.track, s }
   }
 
   drop(kinds: Set<Kind>) {

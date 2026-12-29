@@ -43,8 +43,9 @@ export interface Pose {
   speed: number
   /** seconds since the last observation */
   age: number
-  /** on the rails of a known route */
-  snapped: boolean
+  /** on the rails of a known route: its key in tracks.json and metres along it */
+  track?: string
+  s?: number
   info: VehicleInfo
 }
 
